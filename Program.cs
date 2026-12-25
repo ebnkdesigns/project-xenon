@@ -25,8 +25,11 @@ namespace ProjectXenon
         private ImageView _cursorView;
         private string _homeUrl;
 
-        private const int CursorHotspotX = 4;
-        private const int CursorHotspotY = 3;
+        private const int BaseCursorSize = 26;
+        private const int BaseCursorHotspotX = 4;
+        private const int BaseCursorHotspotY = 3;
+        private const int BaseCursorStep = 8;
+        private const int BaseMaxCursorStep = 16;
 
         private bool _isExternalSite;
         private bool _cursorEnabled;
@@ -36,15 +39,18 @@ namespace ProjectXenon
 
         private int _screenW = 1920;
         private int _screenH = 1080;
+        private float _dpiScale = 1.0f;
+        private int _cursorSize = BaseCursorSize;
+        private int _cursorHotspotX = BaseCursorHotspotX;
+        private int _cursorHotspotY = BaseCursorHotspotY;
         private int _cursorX = 960;
         private int _cursorY = 540;
-        private const int CursorStep = 8;
-        private const int MaxCursorStep = 16;
         private Animation _cursorAnim;
         private int _lastCursorDirX;
         private int _lastCursorDirY;
         private int _cursorStreak;
         private long _lastCursorMoveTicks;
+        private long _lastHoverEvalTicks;
 
         private string _lastKeySig = "";
         private uint _lastKeyTime;
@@ -78,6 +84,7 @@ namespace ProjectXenon
                 KeyEventsEnabled = true,
                 VideoHoleEnabled = true,
                 CursorEnabledByClient = false,
+                TileCoverAreaMultiplier = 1.5f,
                 PageZoomFactor = 1.0f,
                 Focusable = true
             };
@@ -92,18 +99,35 @@ namespace ProjectXenon
             var cursorPath = System.IO.Path.Combine(resDir, "web", "assets", "cursor.svg");
             _cursorView = new ImageView
             {
-                Size2D = new Size2D(26, 26),
-                Position2D = new Position2D(_cursorX - CursorHotspotX, _cursorY - CursorHotspotY),
-                DesiredWidth = 52,
-                DesiredHeight = 52,
+                Size2D = new Size2D(_cursorSize, _cursorSize),
+                Position2D = new Position2D(_cursorX - _cursorHotspotX, _cursorY - _cursorHotspotY),
+                DesiredWidth = _cursorSize * 2,
+                DesiredHeight = _cursorSize * 2,
                 ResourceUrl = cursorPath,
                 Sensitive = false
             };
             _cursorView.Hide();
             window.Add(_cursorView);
+            ApplyCursorScale();
 
             FocusWebView();
             GoHome();
+        }
+
+        private void ApplyCursorScale()
+        {
+            _dpiScale = Math.Max(0.65f, Math.Min(2.5f, _screenH / 1080.0f));
+            _cursorSize = Math.Max(18, (int)Math.Round(BaseCursorSize * _dpiScale));
+            _cursorHotspotX = (int)Math.Round(BaseCursorHotspotX * _dpiScale);
+            _cursorHotspotY = (int)Math.Round(BaseCursorHotspotY * _dpiScale);
+            if (_cursorView != null)
+            {
+                _cursorView.Size2D = new Size2D(_cursorSize, _cursorSize);
+                _cursorView.DesiredWidth = _cursorSize * 2;
+                _cursorView.DesiredHeight = _cursorSize * 2;
+                _cursorView.Position2D = new Position2D(_cursorX - _cursorHotspotX, _cursorY - _cursorHotspotY);
+            }
+            Tizen.Log.Info(LogTag, $"Screen {_screenW}x{_screenH} dpiScale={_dpiScale:F2} cursor={_cursorSize}px");
         }
 
         private void UpdateScreenSize(Size2D size)
@@ -113,6 +137,7 @@ namespace ProjectXenon
             _screenH = size.Height;
             _cursorX = Math.Max(16, Math.Min(_screenW - 16, _cursorX));
             _cursorY = Math.Max(16, Math.Min(_screenH - 16, _cursorY));
+            ApplyCursorScale();
         }
 
         private void OnWindowResized(object sender, Window.ResizedEventArgs e)
@@ -261,7 +286,7 @@ namespace ProjectXenon
             {
                 _cursorX = Math.Max(16, Math.Min(_screenW - 16, _cursorX));
                 _cursorY = Math.Max(16, Math.Min(_screenH - 16, _cursorY));
-                _cursorView.Position2D = new Position2D(_cursorX - CursorHotspotX, _cursorY - CursorHotspotY);
+                _cursorView.Position2D = new Position2D(_cursorX - _cursorHotspotX, _cursorY - _cursorHotspotY);
                 _cursorView.Show();
                 _cursorView.RaiseToTop();
             }
@@ -292,9 +317,12 @@ namespace ProjectXenon
             _lastCursorDirY = dirY;
             _lastCursorMoveTicks = nowTicks;
 
-            var step = Math.Min(MaxCursorStep, CursorStep + _cursorStreak);
-            _cursorX = Math.Max(8, Math.Min(_screenW - 8, _cursorX + dirX * step));
-            _cursorY = Math.Max(8, Math.Min(_screenH - 8, _cursorY + dirY * step));
+            var baseStep = Math.Max(4, (int)Math.Round(BaseCursorStep * _dpiScale));
+            var maxStep = Math.Max(baseStep + 4, (int)Math.Round(BaseMaxCursorStep * _dpiScale));
+            var step = Math.Min(maxStep, baseStep + (int)Math.Round(_cursorStreak * _dpiScale));
+            var edgePad = (int)Math.Round(8 * _dpiScale);
+            _cursorX = Math.Max(edgePad, Math.Min(_screenW - edgePad, _cursorX + dirX * step));
+            _cursorY = Math.Max(edgePad, Math.Min(_screenH - edgePad, _cursorY + dirY * step));
 
             try
             {
@@ -304,34 +332,42 @@ namespace ProjectXenon
                     _cursorAnim.Dispose();
                     _cursorAnim = null;
                 }
-                _cursorAnim = new Animation(85);
+                _cursorAnim = new Animation(55);
                 _cursorAnim.AnimateTo(
                     _cursorView,
                     "Position",
-                    new Position(_cursorX - CursorHotspotX, _cursorY - CursorHotspotY, 0),
+                    new Position(_cursorX - _cursorHotspotX, _cursorY - _cursorHotspotY, 0),
                     0,
-                    85,
+                    55,
                     new AlphaFunction(AlphaFunction.BuiltinFunctions.EaseOut)
                 );
                 _cursorAnim.Play();
             }
             catch
             {
-                _cursorView.Position2D = new Position2D(_cursorX - CursorHotspotX, _cursorY - CursorHotspotY);
+                _cursorView.Position2D = new Position2D(_cursorX - _cursorHotspotX, _cursorY - _cursorHotspotY);
             }
 
-            if (_cursorY >= _screenH - 60 && dirY > 0) _webView.ScrollBy(0, 80);
-            if (_cursorY <= 60 && dirY < 0) _webView.ScrollBy(0, -80);
+            var scrollEdge = (int)Math.Round(60 * _dpiScale);
+            var scrollStep = (int)Math.Round(80 * _dpiScale);
+            if (_cursorY >= _screenH - scrollEdge && dirY > 0) _webView.ScrollBy(0, scrollStep);
+            if (_cursorY <= scrollEdge && dirY < 0) _webView.ScrollBy(0, -scrollStep);
+
+            // Throttle hover JS eval so rapid D-pad holds stay silky smooth on TV CPUs.
+            if ((nowTicks - _lastHoverEvalTicks) < TimeSpan.TicksPerMillisecond * 60) return;
+            _lastHoverEvalTicks = nowTicks;
 
             var inv = CultureInfo.InvariantCulture;
-            var cssX = ((int)Math.Round(_cursorX / _activeZoom)).ToString(inv);
-            var cssY = ((int)Math.Round(_cursorY / _activeZoom)).ToString(inv);
+            var rx = ((double)_cursorX / _screenW).ToString(inv);
+            var ry = ((double)_cursorY / _screenH).ToString(inv);
             _webView.EvaluateJavaScript($@"
                 (function() {{
-                    var el = document.elementFromPoint({cssX}, {cssY});
+                    var cx = Math.round({rx} * window.innerWidth);
+                    var cy = Math.round({ry} * window.innerHeight);
+                    var el = document.elementFromPoint(cx, cy);
                     if (!el) return;
-                    el.dispatchEvent(new MouseEvent('mousemove', {{ bubbles: true, cancelable: true, clientX: {cssX}, clientY: {cssY} }}));
-                    el.dispatchEvent(new MouseEvent('mouseover', {{ bubbles: true, cancelable: true, clientX: {cssX}, clientY: {cssY} }}));
+                    el.dispatchEvent(new MouseEvent('mousemove', {{ bubbles: true, cancelable: true, clientX: cx, clientY: cy }}));
+                    el.dispatchEvent(new MouseEvent('mouseover', {{ bubbles: true, cancelable: true, clientX: cx, clientY: cy }}));
                 }})();
             ");
         }
@@ -339,16 +375,18 @@ namespace ProjectXenon
         private void ClickAtCursor()
         {
             var inv = CultureInfo.InvariantCulture;
-            var cssX = ((int)Math.Round(_cursorX / _activeZoom)).ToString(inv);
-            var cssY = ((int)Math.Round(_cursorY / _activeZoom)).ToString(inv);
+            var rx = ((double)_cursorX / _screenW).ToString(inv);
+            var ry = ((double)_cursorY / _screenH).ToString(inv);
             _webView.EvaluateJavaScript($@"
                 (function() {{
-                    var el = document.elementFromPoint({cssX}, {cssY});
+                    var cx = Math.round({rx} * window.innerWidth);
+                    var cy = Math.round({ry} * window.innerHeight);
+                    var el = document.elementFromPoint(cx, cy);
                     if (!el) return;
-                    el.dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true, cancelable: true, clientX: {cssX}, clientY: {cssY} }}));
-                    el.dispatchEvent(new MouseEvent('mousedown', {{ bubbles: true, cancelable: true, clientX: {cssX}, clientY: {cssY} }}));
-                    el.dispatchEvent(new PointerEvent('pointerup', {{ bubbles: true, cancelable: true, clientX: {cssX}, clientY: {cssY} }}));
-                    el.dispatchEvent(new MouseEvent('mouseup', {{ bubbles: true, cancelable: true, clientX: {cssX}, clientY: {cssY} }}));
+                    el.dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true, cancelable: true, clientX: cx, clientY: cy }}));
+                    el.dispatchEvent(new MouseEvent('mousedown', {{ bubbles: true, cancelable: true, clientX: cx, clientY: cy }}));
+                    el.dispatchEvent(new PointerEvent('pointerup', {{ bubbles: true, cancelable: true, clientX: cx, clientY: cy }}));
+                    el.dispatchEvent(new MouseEvent('mouseup', {{ bubbles: true, cancelable: true, clientX: cx, clientY: cy }}));
                     if (typeof el.focus === 'function') el.focus();
                     if (typeof el.click === 'function') el.click();
                 }})();

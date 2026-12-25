@@ -47,7 +47,6 @@
   height: auto;
   display: block;
   margin: 0.25rem 0 0.85rem;
-  filter: drop-shadow(0 0 10px rgba(93, 235, 224, 0.4));
 }
 
 .rail-btn {
@@ -116,7 +115,6 @@
   overflow-x: hidden;
   scrollbar-width: none;
   padding-bottom: 3.5rem;
-  scroll-behavior: smooth;
 }
 .hub-main::-webkit-scrollbar { display: none; }
 
@@ -265,6 +263,7 @@
   border-radius: var(--md-shape-md);
   text-align: left;
   cursor: pointer;
+  contain: layout style paint;
 }
 
 .poster-frame {
@@ -361,7 +360,7 @@
 .poster-card:hover .poster-frame,
 .poster-card.is-focused .poster-frame {
   border-color: rgba(93, 235, 224, 0.95);
-  box-shadow: 0 0 0 3px rgba(93, 235, 224, 0.78), 0 18px 38px rgba(0, 0, 0, 0.58);
+  box-shadow: 0 0 0 3px rgba(93, 235, 224, 0.85);
 }
 
 /* Subpages */

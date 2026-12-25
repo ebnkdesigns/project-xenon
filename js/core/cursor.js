@@ -1,4 +1,4 @@
-/* Virtual cursor for Xenon+ (same-origin UI — smooth, precise D-pad hover, scroll & click) */
+/* Virtual cursor for Xenon+ (DPI-scaled, smooth & throttled for TV performance) */
 window.Xenon = window.Xenon || {};
 
 (function () {
@@ -8,16 +8,26 @@ window.Xenon = window.Xenon || {};
   let hoveredEl = null;
   let lastDir = "";
   let lastMoveAt = 0;
+  let lastHoverAt = 0;
   let streak = 0;
 
-  const BASE_STEP = 8;
-  const MAX_STEP = 16;
+  function dpiScale() {
+    return Math.max(0.65, Math.min(2.5, window.innerHeight / 1080));
+  }
+
+  function hotspot() {
+    const s = dpiScale();
+    return { x: Math.round(4 * s), y: Math.round(3 * s) };
+  }
 
   function node() {
     return document.getElementById("virtual-cursor");
   }
 
-  function updateHover() {
+  function updateHover(force = false) {
+    const now = Date.now();
+    if (!force && now - lastHoverAt < 50) return;
+    lastHoverAt = now;
     const target = document.elementFromPoint(x, y);
     const focusable = target && target.closest ? target.closest("[data-focusable]") : null;
     if (hoveredEl && hoveredEl !== focusable) {
@@ -32,19 +42,20 @@ window.Xenon = window.Xenon || {};
   function render(instant = false) {
     const el = node();
     if (!el) return;
+    const hs = hotspot();
     if (instant) el.style.transition = "none";
-    el.style.transform = `translate3d(${Math.round(x - 4)}px, ${Math.round(y - 3)}px, 0)`;
+    el.style.transform = `translate3d(${Math.round(x - hs.x)}px, ${Math.round(y - hs.y)}px, 0)`;
     if (instant) {
-      // Force layout so the next move glides smoothly instead of snapping
       void el.offsetWidth;
       el.style.transition = "";
     }
-    updateHover();
+    updateHover(instant);
   }
 
   function clamp() {
-    x = Math.max(4, Math.min(window.innerWidth - 4, x));
-    y = Math.max(4, Math.min(window.innerHeight - 4, y));
+    const pad = Math.round(4 * dpiScale());
+    x = Math.max(pad, Math.min(window.innerWidth - pad, x));
+    y = Math.max(pad, Math.min(window.innerHeight - pad, y));
   }
 
   Xenon.cursor = {
@@ -92,17 +103,22 @@ window.Xenon = window.Xenon || {};
       lastDir = dir;
       lastMoveAt = now;
 
-      const step = Math.min(MAX_STEP, BASE_STEP + streak);
+      const s = dpiScale();
+      const base = Math.max(4, Math.round(8 * s));
+      const max = Math.max(base + 4, Math.round(16 * s));
+      const step = Math.min(max, base + Math.round(streak * s));
+
       if (dir === "left") x -= step;
       if (dir === "right") x += step;
       if (dir === "up") y -= step;
       if (dir === "down") y += step;
 
-      // Auto-scroll nearest scrollable parent when nearing viewport edges
       const scroller = document.querySelector(".hub-main");
       if (scroller) {
-        if (y > window.innerHeight - 90 && dir === "down") scroller.scrollTop += 40;
-        if (y < 90 && dir === "up") scroller.scrollTop -= 40;
+        const edge = Math.round(90 * s);
+        const scrollStep = Math.round(40 * s);
+        if (y > window.innerHeight - edge && dir === "down") scroller.scrollTop += scrollStep;
+        if (y < edge && dir === "up") scroller.scrollTop -= scrollStep;
       }
       clamp();
       render(false);
@@ -114,7 +130,7 @@ window.Xenon = window.Xenon || {};
       const el = node();
       if (el) {
         el.classList.add("clicking");
-        setTimeout(() => el.classList.remove("clicking"), 130);
+        setTimeout(() => el.classList.remove("clicking"), 110);
       }
       const target = document.elementFromPoint(x, y);
       const clickable = (target && target.closest && target.closest("[data-focusable], button, a, input")) || target;
