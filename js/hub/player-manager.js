@@ -17,6 +17,8 @@ Xenon.hub = Xenon.hub || {};
   let lastSavedSec = 0;
   let playing = true;
   let curTime = 0;
+  let cursorAutoEnabled = false;
+  let cursorWasOnBeforePlayer = false;
 
   function clearTimers() {
     clearTimeout(fallbackTimer);
@@ -291,6 +293,15 @@ Xenon.hub = Xenon.hub || {};
       window.addEventListener("message", messageHandler);
 
       loadProvider(startProvider, settings.autoFallback && !preferredProviderId);
+
+      // Auto-enable cursor when the player opens; remember whether the user already had it on.
+      cursorWasOnBeforePlayer = Boolean(Xenon.cursor && Xenon.cursor.isEnabled());
+      if (!cursorWasOnBeforePlayer && Xenon.cursor) {
+        cursorAutoEnabled = true;
+        Xenon.cursor.enable(true);
+      } else {
+        cursorAutoEnabled = false;
+      }
     },
 
     onAction(action) {
@@ -336,6 +347,11 @@ Xenon.hub = Xenon.hub || {};
     close() {
       clearTimers();
       detachListener();
+      if (cursorAutoEnabled && !cursorWasOnBeforePlayer && Xenon.cursor && Xenon.cursor.isEnabled()) {
+        Xenon.cursor.disable(true);
+      }
+      cursorAutoEnabled = false;
+      cursorWasOnBeforePlayer = false;
       activeMedia = null;
       activeProviderId = null;
       currentIframe = null;

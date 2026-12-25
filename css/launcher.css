@@ -5,12 +5,9 @@
   flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: 2.8rem 4.4rem 3rem;
-  gap: 2.2rem;
-  background:
-    radial-gradient(ellipse 68% 52% at 15% -5%, rgba(0, 168, 225, 0.18), transparent 62%),
-    radial-gradient(ellipse 55% 45% at 92% 102%, rgba(26, 152, 255, 0.12), transparent 58%),
-    linear-gradient(180deg, #00050d 0%, #0f171e 100%);
+  padding: 2.6rem 4.2rem 2.8rem;
+  gap: 2rem;
+  background: linear-gradient(160deg, #020810 0%, #0d161f 100%);
   overflow: hidden;
 }
 
@@ -83,6 +80,7 @@
   gap: 1.4rem;
   min-height: 0;
   z-index: 2;
+  transform: translateZ(0);
 }
 
 .m3-tile {
@@ -95,13 +93,13 @@
   border-radius: 1.7rem;
   text-align: left;
   overflow: hidden;
-  contain: layout style paint;
+  contain: layout style;
   background: var(--tile-bg, var(--md-sys-color-surface-container-high));
   background-origin: border-box;
   background-clip: border-box;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
   color: var(--tile-fg, var(--md-sys-color-on-surface));
-  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 100ms ease-out;
+  will-change: transform;
 }
 
 .m3-tile.featured {
@@ -116,9 +114,7 @@
 
 /* Xenon+ — Aurora teal & deep midnight palette */
 .m3-tile[data-tile="cinema"] {
-  --tile-bg:
-    radial-gradient(ellipse 90% 70% at 15% 105%, rgba(25, 211, 197, 0.55) 0%, rgba(12, 124, 133, 0.25) 45%, transparent 72%),
-    linear-gradient(155deg, #020d18 0%, #052631 55%, #07474e 100%);
+  --tile-bg: linear-gradient(155deg, #020d18 0%, #062b38 55%, #095259 100%);
   --tile-fg: #f2ffff;
   --tile-sub: #a8e8e4;
   --tile-chip-bg: #ccf9f5;
@@ -148,14 +144,7 @@
 }
 
 .tile-shape-2 {
-  position: absolute;
-  left: -3.5rem;
-  bottom: -4.5rem;
-  width: 13rem;
-  height: 13rem;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.14);
-  pointer-events: none;
+  display: none;
 }
 
 .m3-tile.featured .tile-shape {
@@ -167,10 +156,10 @@
 
 .m3-tile:hover,
 .m3-tile.is-focused {
-  transform: scale(1.022);
-  outline: none;
+  transform: scale(1.014);
+  outline: 0.16rem solid var(--tile-ring);
+  outline-offset: 0.08rem;
   z-index: 6;
-  box-shadow: 0 0 0 0.15rem var(--tile-ring);
 }
 
 .tile-top {
@@ -192,7 +181,6 @@
   justify-content: center;
   font-size: 1.5rem;
   overflow: hidden;
-  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .tile-icon-svg {
@@ -225,7 +213,7 @@
 
 .m3-tile:hover .tile-icon,
 .m3-tile.is-focused .tile-icon {
-  transform: scale(1.08);
+  opacity: 1;
 }
 
 .tile-arrow {
@@ -239,13 +227,11 @@
   justify-content: center;
   font-size: 1.08rem;
   opacity: 0.72;
-  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), opacity 140ms ease;
 }
 
 .m3-tile:hover .tile-arrow,
 .m3-tile.is-focused .tile-arrow {
   opacity: 1;
-  transform: translateX(0.2rem);
   background: rgba(255, 255, 255, 0.22);
 }
 

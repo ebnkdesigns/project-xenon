@@ -46,7 +46,7 @@
   --md-motion-effects: 180ms cubic-bezier(0.2, 0, 0, 1);
 
   /* Fonts */
-  --md-font: "Google Sans", "Roboto", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --md-font: "Google Sans Flex", "Google Sans", "Roboto", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
 *, *::before, *::after {
@@ -393,13 +393,13 @@ select {
 
 .virtual-cursor img {
   display: block;
-  width: 1.3rem;
-  height: 1.3rem;
+  width: 1.6rem;
+  height: 1.6rem;
 }
 
 .virtual-cursor.clicking img {
   transform: scale(0.88);
-  transform-origin: 15% 12%;
+  transform-origin: 15.6% 12.5%;
   transition: transform 70ms ease;
 }
 

@@ -17,7 +17,7 @@ window.Xenon = window.Xenon || {};
 
   function hotspot() {
     const s = dpiScale();
-    return { x: Math.round(4 * s), y: Math.round(3 * s) };
+    return { x: Math.round(5 * s), y: Math.round(4 * s) };
   }
 
   function node() {
@@ -61,7 +61,7 @@ window.Xenon = window.Xenon || {};
   Xenon.cursor = {
     isEnabled: () => enabled,
 
-    enable() {
+    enable(silent = false) {
       enabled = true;
       streak = 0;
       lastDir = "";
@@ -70,10 +70,10 @@ window.Xenon = window.Xenon || {};
       const el = node();
       if (el) el.classList.remove("hidden");
       render(true);
-      Xenon.toast.show("Cursor on", "info", 1200);
+      if (!silent) Xenon.toast.show("Cursor on", "info", 1200);
     },
 
-    disable() {
+    disable(silent = false) {
       enabled = false;
       streak = 0;
       lastDir = "";
@@ -83,7 +83,7 @@ window.Xenon = window.Xenon || {};
       }
       const el = node();
       if (el) el.classList.add("hidden");
-      Xenon.toast.show("Cursor off", "info", 1100);
+      if (!silent) Xenon.toast.show("Cursor off", "info", 1100);
     },
 
     toggle() {

@@ -25,9 +25,9 @@ namespace ProjectXenon
         private ImageView _cursorView;
         private string _homeUrl;
 
-        private const int BaseCursorSize = 26;
-        private const int BaseCursorHotspotX = 4;
-        private const int BaseCursorHotspotY = 3;
+        private const int BaseCursorSize = 32;
+        private const int BaseCursorHotspotX = 5;
+        private const int BaseCursorHotspotY = 4;
         private const int BaseCursorStep = 8;
         private const int BaseMaxCursorStep = 16;
 
@@ -328,7 +328,8 @@ namespace ProjectXenon
             _cursorX = Math.Max(edgePad, Math.Min(_screenW - edgePad, _cursorX + dirX * step));
             _cursorY = Math.Max(edgePad, Math.Min(_screenH - edgePad, _cursorY + dirY * step));
 
-            try
+            // Use zero-allocation Position2D on rapid holds; smooth short glide on single taps.
+            if (elapsedMs < 130)
             {
                 if (_cursorAnim != null)
                 {
@@ -336,20 +337,33 @@ namespace ProjectXenon
                     _cursorAnim.Dispose();
                     _cursorAnim = null;
                 }
-                _cursorAnim = new Animation(55);
-                _cursorAnim.AnimateTo(
-                    _cursorView,
-                    "Position",
-                    new Position(_cursorX - _cursorHotspotX, _cursorY - _cursorHotspotY, 0),
-                    0,
-                    55,
-                    new AlphaFunction(AlphaFunction.BuiltinFunctions.EaseOut)
-                );
-                _cursorAnim.Play();
-            }
-            catch
-            {
                 _cursorView.Position2D = new Position2D(_cursorX - _cursorHotspotX, _cursorY - _cursorHotspotY);
+            }
+            else
+            {
+                try
+                {
+                    if (_cursorAnim != null)
+                    {
+                        _cursorAnim.Stop();
+                        _cursorAnim.Dispose();
+                        _cursorAnim = null;
+                    }
+                    _cursorAnim = new Animation(45);
+                    _cursorAnim.AnimateTo(
+                        _cursorView,
+                        "Position",
+                        new Position(_cursorX - _cursorHotspotX, _cursorY - _cursorHotspotY, 0),
+                        0,
+                        45,
+                        new AlphaFunction(AlphaFunction.BuiltinFunctions.EaseOut)
+                    );
+                    _cursorAnim.Play();
+                }
+                catch
+                {
+                    _cursorView.Position2D = new Position2D(_cursorX - _cursorHotspotX, _cursorY - _cursorHotspotY);
+                }
             }
 
             var scrollEdge = (int)Math.Round(60 * _dpiScale);
@@ -408,7 +422,7 @@ namespace ProjectXenon
                     if (old) old.remove();
                     var bar = document.createElement('div');
                     bar.id = 'xenon-native-hint';
-                    bar.style.cssText = 'position:fixed;bottom:3.2vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;display:flex;align-items:center;gap:1.1em;padding:0.7em 1.35em;border-radius:999px;background:rgba(15,23,30,0.92);border:1px solid rgba(255,255,255,0.16);color:#f2f5f7;font-family:system-ui,sans-serif;font-size:clamp(12px,1.5vh,28px);font-weight:600;z-index:2147483647;pointer-events:none;transition:opacity 300ms ease;';
+                    bar.style.cssText = 'position:fixed;bottom:3.5vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;display:flex;align-items:center;gap:1.1em;padding:0.65em 1.35em;border-radius:999px;background:rgba(15,23,30,0.92);border:1px solid rgba(255,255,255,0.16);color:#f2f5f7;font-family:system-ui,sans-serif;font-size:2vh;font-weight:600;z-index:2147483647;pointer-events:none;transition:opacity 250ms ease;';
                     var items = [['#ef4444','Refresh'],['#22c55e','Toggle cursor'],['#3b82f6','Launcher']];
                     items.forEach(function(it) {{
                         var s = document.createElement('span');
@@ -439,7 +453,7 @@ namespace ProjectXenon
                     var t = document.createElement('div');
                     t.id = 'xenon-native-toast';
                     t.textContent = '{safe}';
-                    t.style.cssText = 'position:fixed;bottom:3.2vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;padding:0.65em 1.3em;border-radius:999px;background:#e6eef5;color:#0f171e;font-family:system-ui,sans-serif;font-size:clamp(12px,1.45vh,26px);font-weight:700;z-index:2147483647;pointer-events:none;';
+                    t.style.cssText = 'position:fixed;bottom:3.5vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;padding:0.62em 1.3em;border-radius:999px;background:#e6eef5;color:#0f171e;font-family:system-ui,sans-serif;font-size:1.95vh;font-weight:700;z-index:2147483647;pointer-events:none;';
                     document.body.appendChild(t);
                     setTimeout(function() {{ t.remove(); }}, 1300);
                 }})();
@@ -503,8 +517,8 @@ namespace ProjectXenon
                 if (action == "blue") { GoHome(); return true; }
                 if (action == "back")
                 {
-                    if (_cursorEnabled) SetCursorEnabled(false, showToast: true);
-                    else if (_webView.CanGoBack()) _webView.GoBack();
+                    // Back navigates history or returns home without disabling the cursor.
+                    if (_webView.CanGoBack()) _webView.GoBack();
                     else GoHome();
                     return true;
                 }

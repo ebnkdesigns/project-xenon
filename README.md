@@ -46,7 +46,7 @@
   - Multi-player switcher & auto-fallback powered by user-installed **plugins**
 - **Addons & Plugins** — Xenon ships with **no built-in streaming sources or preset players**. You control everything by loading a `bundle.json` URL in **Addons & Plugins** and picking which items to install.
 - **Native Remote Cursor** — Drawn directly over the top-level `Tizen.NUI.BaseComponents.WebView` (no iframes) with D-pad movement, edge auto-scroll, and JavaScript hover/click injection.
-- **Fully Offline Assets** — Bundled **Font Awesome Free 6.7.2** webfonts and custom SVG brand marks.
+- **Fully Offline Assets** — Bundled **Google Sans Flex** variable font, **Font Awesome Free 6.7.2** webfonts, and custom SVG brand marks.
 
 ---
 
@@ -76,7 +76,7 @@ To learn how to create your own **addons**, **plugins**, and **bundles**, read *
 | **Red** | `R` | Hard refresh |
 | **Green** | `G` | Toggle cursor |
 | **Blue** | `B` | Return to launcher |
-| **Return** | `Esc` | Disable cursor / go back / return to launcher |
+| **Return** | `Esc` | Go back / return to launcher |
 
 > Works with both physical color buttons and Samsung One Remote's on-screen digital color menu.  
 > The color-key popup duration is configurable in **Settings → Startup** (`0` to hide).
