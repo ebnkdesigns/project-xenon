@@ -1,0 +1,45 @@
+name: Build Tizen TPK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-tpk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Install Tizen .NET workload
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/Samsung/Tizen.NET/main/workload/scripts/workload-install.sh | bash -s -- -d "$DOTNET_ROOT"
+          dotnet workload list
+
+      - name: Stage web assets into shared/res
+        run: |
+          rm -rf shared/res
+          mkdir -p shared/res/web
+          cp index.html shared/res/web/
+          cp -r css js assets shared/res/web/
+          cp assets/icon.png shared/res/xenon.png
+
+      - name: Restore & build unsigned .tpk
+        run: |
+          dotnet restore Xenon.csproj
+          dotnet build Xenon.csproj -c Release --no-restore
+
+      - name: Upload .tpk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProjectXenon-tpk
+          path: |
+            **/bin/Release/**/*.tpk
+            **/bin/Debug/**/*.tpk

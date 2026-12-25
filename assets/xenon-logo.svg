@@ -1,0 +1,9 @@
+<svg width="561" height="448" viewBox="0 0 561 448" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M274.544 290.009L140.641 448H0L203.676 216.669L12.1889 0H159.08L281.46 140.821L397.544 0H538.185H538.497L352.996 212.528L561 448H410.983L274.544 290.009Z" fill-rule="evenodd" clip-rule="evenodd" fill="url(#paint0_radial_1268_98)"/>
+<defs>
+<radialGradient id="paint0_radial_1268_98" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(280.5 224) rotate(90) scale(224 280.5)">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="#D0F3FF"/>
+</radialGradient>
+</defs>
+</svg>

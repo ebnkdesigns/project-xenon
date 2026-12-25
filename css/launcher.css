@@ -1,0 +1,449 @@
+/* Material 3 Expressive — Prime Video Dark Launcher */
+.launcher {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 2.8rem 4.4rem 3rem;
+  gap: 2.2rem;
+  background:
+    radial-gradient(ellipse 68% 52% at 15% -5%, rgba(0, 168, 225, 0.18), transparent 62%),
+    radial-gradient(ellipse 55% 45% at 92% 102%, rgba(26, 152, 255, 0.12), transparent 58%),
+    linear-gradient(180deg, #00050d 0%, #0f171e 100%);
+  overflow: hidden;
+}
+
+.launcher-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  z-index: 2;
+}
+
+.launcher-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.launcher-logo {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #0077b6 0%, #022a40 100%);
+  background-origin: border-box;
+  background-clip: border-box;
+  border: none;
+  box-shadow: inset 0 0 0 1px rgba(208, 243, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.52rem;
+}
+
+.launcher-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.launcher-wordmark {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--md-sys-color-on-surface);
+}
+
+.launcher-top-right {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+}
+
+.clock-pill {
+  padding: 0.5rem 1.05rem;
+  border-radius: var(--md-shape-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* Balanced Expressive Bento Grid */
+.launcher-bento {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.45fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 1.4rem;
+  min-height: 0;
+  z-index: 2;
+}
+
+.m3-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2rem 2.2rem;
+  border: none;
+  border-radius: 34px;
+  text-align: left;
+  overflow: hidden;
+  background: var(--tile-bg, var(--md-sys-color-surface-container-high));
+  background-origin: border-box;
+  background-clip: border-box;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  color: var(--tile-fg, var(--md-sys-color-on-surface));
+  transition:
+    transform 280ms cubic-bezier(0.32, 1.28, 0.42, 1),
+    border-radius 280ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.m3-tile.featured {
+  grid-row: 1 / span 2;
+  border-radius: 42px;
+  padding: 2.6rem 2.8rem;
+}
+
+.m3-tile.wide {
+  grid-column: 2 / span 2;
+}
+
+/* Xenon+ — 2024 Disney+ Aurora teal & deep midnight rebrand palette */
+.m3-tile[data-tile="cinema"] {
+  --tile-bg:
+    radial-gradient(ellipse 90% 70% at 15% 105%, rgba(25, 211, 197, 0.55) 0%, rgba(12, 124, 133, 0.25) 45%, transparent 72%),
+    linear-gradient(155deg, #020d18 0%, #052631 55%, #07474e 100%);
+  --tile-fg: #f2ffff;
+  --tile-sub: #a8e8e4;
+  --tile-chip-bg: #ccf9f5;
+  --tile-chip-fg: #03262b;
+  --tile-ring: #6ef2e5;
+}
+
+.m3-tile[data-tile="catflix"] {
+  --tile-bg: linear-gradient(145deg, #6e2d45 0%, #441b2c 100%);
+  --tile-fg: #ffe9f0;
+  --tile-sub: #f6bfd1;
+  --tile-chip-bg: #ffd9e3;
+  --tile-chip-fg: #4b1429;
+  --tile-ring: #ffd9e3;
+}
+
+.m3-tile[data-tile="atlantic"] {
+  --tile-bg: linear-gradient(145deg, #323c7a 0%, #1d234d 100%);
+  --tile-fg: #eaedff;
+  --tile-sub: #bcc4f5;
+  --tile-chip-bg: #d9e0ff;
+  --tile-chip-fg: #141942;
+  --tile-ring: #cbd4ff;
+}
+
+.m3-tile[data-tile="cuebox"] {
+  --tile-bg: linear-gradient(145deg, #1b5e3c 0%, #0e3824 100%);
+  --tile-fg: #e6fff2;
+  --tile-sub: #a6e6c3;
+  --tile-chip-bg: #bdf5d6;
+  --tile-chip-fg: #09301c;
+  --tile-ring: #6ef0ad;
+}
+
+/* Expressive morphing backdrop shapes */
+.tile-shape {
+  position: absolute;
+  right: -2.2rem;
+  top: -2.2rem;
+  width: 11rem;
+  height: 11rem;
+  border-radius: 36% 64% 52% 48% / 44% 36% 64% 56%;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  transition: transform 420ms cubic-bezier(0.32, 1.28, 0.42, 1), border-radius 420ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.tile-shape-2 {
+  position: absolute;
+  left: -3.5rem;
+  bottom: -4.5rem;
+  width: 13rem;
+  height: 13rem;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+}
+
+.m3-tile.featured .tile-shape {
+  width: 21rem;
+  height: 21rem;
+  right: -4.5rem;
+  top: -4rem;
+}
+
+.m3-tile:hover,
+.m3-tile.is-focused {
+  transform: scale(1.026) translateY(-2px);
+  border-radius: 46px;
+  outline: none;
+  box-shadow: 0 0 0 3.5px var(--tile-ring), 0 22px 48px rgba(0, 0, 0, 0.45);
+}
+
+.m3-tile:hover .tile-shape,
+.m3-tile.is-focused .tile-shape {
+  transform: rotate(22deg) scale(1.1);
+  border-radius: 58% 42% 38% 62% / 56% 62% 38% 44%;
+}
+
+.tile-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tile-icon {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 20px;
+  background: var(--tile-chip-bg);
+  color: var(--tile-chip-fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.45rem;
+  transition: transform 280ms cubic-bezier(0.32, 1.28, 0.42, 1), border-radius 280ms ease;
+}
+
+.m3-tile.featured .tile-icon {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 24px;
+  font-size: 1.9rem;
+}
+
+.m3-tile:hover .tile-icon,
+.m3-tile.is-focused .tile-icon {
+  transform: scale(1.08);
+  border-radius: 50%;
+}
+
+.tile-arrow {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--tile-fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  opacity: 0.72;
+  transition: transform 240ms cubic-bezier(0.32, 1.28, 0.42, 1), opacity 180ms ease, background-color 180ms ease;
+}
+
+.m3-tile:hover .tile-arrow,
+.m3-tile.is-focused .tile-arrow {
+  opacity: 1;
+  transform: translateX(4px);
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.tile-text {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tile-text h2 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 1.05;
+}
+
+.m3-tile.featured .tile-text h2 {
+  font-size: 3.35rem;
+}
+
+.tile-wordmark {
+  display: block;
+  width: min(17.5rem, 84%);
+  height: auto;
+  margin-bottom: 0.45rem;
+  filter: drop-shadow(0 0 18px rgba(93, 235, 224, 0.35));
+}
+
+.tile-text span {
+  font-size: 0.98rem;
+  color: var(--tile-sub);
+  font-weight: 500;
+}
+
+/* Settings — Compact 2-column M3 Expressive layout so nothing clips at 1080p */
+.settings-view {
+  width: 100%;
+  height: 100%;
+  padding: 2rem 3.4rem 2rem;
+  background: var(--md-sys-color-surface);
+  overflow-y: auto;
+}
+
+.settings-inner {
+  max-width: 72rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.settings-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.settings-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+}
+
+.settings-header-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.settings-header h1 {
+  margin: 0;
+  font-size: 1.95rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.settings-group {
+  background: var(--md-sys-color-surface-container);
+  border-radius: var(--md-shape-xl);
+  padding: 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.settings-group-title {
+  margin: 0;
+  padding: 0.75rem 1.15rem 0.35rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--md-sys-color-primary);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.15rem;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.settings-row.stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.65rem;
+}
+
+.settings-row-text strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+
+.settings-row-text span {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-top: 0.15rem;
+}
+
+.m3-input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.75rem 1.15rem;
+  border-radius: var(--md-shape-md);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  font-size: 0.95rem;
+}
+
+.m3-input:focus {
+  border-color: var(--md-sys-color-primary);
+}
+
+.priority-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.priority-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 1rem;
+  border-radius: var(--md-shape-md);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.priority-left {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-weight: 600;
+}
+
+.priority-num {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.priority-btns {
+  display: flex;
+  gap: 0.35rem;
+}
+
+@media (max-width: 1050px) {
+  .launcher { padding: 2rem; }
+  .launcher-bento { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+  .m3-tile.featured { grid-row: auto; grid-column: 1 / span 2; }
+  .m3-tile.wide { grid-column: 1 / span 2; }
+}

@@ -1,0 +1,331 @@
+/* Fullscreen Player Manager — actual player unobstructed, minimal auto-hiding top bar */
+window.Xenon = window.Xenon || {};
+Xenon.hub = Xenon.hub || {};
+
+(function () {
+  let activeMedia = null;
+  let activeProviderId = null;
+  let failedIds = new Set();
+  let orderedProviders = [];
+  let fallbackTimer = null;
+  let messageHandler = null;
+  let currentIframe = null;
+  let topBar = null;
+  let statusOverlay = null;
+  let dimTimer = null;
+  let hudVisible = true;
+  let lastSavedSec = 0;
+  let playing = true;
+  let curTime = 0;
+
+  function clearTimers() {
+    clearTimeout(fallbackTimer);
+    clearTimeout(dimTimer);
+    fallbackTimer = null;
+    dimTimer = null;
+  }
+
+  function detachListener() {
+    if (messageHandler) {
+      window.removeEventListener("message", messageHandler);
+      messageHandler = null;
+    }
+  }
+
+  function sendVidariumCmd(cmd, value) {
+    if (!currentIframe || !currentIframe.contentWindow) return;
+    if (activeProviderId !== "vidarium") return;
+    try {
+      currentIframe.contentWindow.postMessage(
+        { type: "vidarium", cmd, value },
+        "https://vidarium.st"
+      );
+    } catch (_) {}
+  }
+
+  function showTopBar() {
+    hudVisible = true;
+    clearTimeout(dimTimer);
+    if (topBar) {
+      topBar.classList.remove("dim");
+      topBar.classList.add("visible");
+    }
+    dimTimer = setTimeout(hideTopBar, 3800);
+  }
+
+  function hideTopBar() {
+    hudVisible = false;
+    clearTimeout(dimTimer);
+    if (topBar) {
+      topBar.classList.add("dim");
+      topBar.classList.remove("visible");
+    }
+  }
+
+  function updatePills() {
+    if (!topBar) return;
+    topBar.querySelectorAll("[data-provider]").forEach((btn) => {
+      const id = btn.dataset.provider;
+      btn.classList.toggle("active", id === activeProviderId);
+      btn.classList.toggle("failed", failedIds.has(id));
+    });
+  }
+
+  function tryNextProvider() {
+    if (!activeProviderId) return;
+    failedIds.add(activeProviderId);
+    updatePills();
+
+    const next = orderedProviders.find((p) => !failedIds.has(p.id));
+    if (next) {
+      Xenon.toast.show(`Switching to ${next.name}`, "info", 2200);
+      loadProvider(next.id, true);
+    } else if (statusOverlay) {
+      statusOverlay.classList.remove("hidden");
+      statusOverlay.querySelector(".spinner").classList.add("hidden");
+      statusOverlay.querySelector("h3").textContent = "Unavailable";
+      statusOverlay.querySelector("p").textContent = "Try selecting another player above.";
+    }
+  }
+
+  function loadProvider(providerId, allowAutoFallback) {
+    const provider = Xenon.hub.providers.get(providerId);
+    if (!provider || !currentIframe) return;
+
+    clearTimeout(fallbackTimer);
+    activeProviderId = providerId;
+    playing = true;
+    curTime = activeMedia.progress || 0;
+    updatePills();
+
+    const settings = Xenon.storage.getSettings();
+    const timeoutMs = (settings.playerTimeoutSec || 8) * 1000;
+
+    if (statusOverlay) {
+      statusOverlay.classList.remove("hidden");
+      statusOverlay.querySelector(".spinner").classList.remove("hidden");
+      statusOverlay.querySelector("h3").textContent = provider.name;
+      statusOverlay.querySelector("p").textContent = "Loading…";
+    }
+
+    currentIframe.setAttribute("allow", provider.allow);
+    currentIframe.src = provider.buildUrl(activeMedia);
+
+    currentIframe.onload = () => {
+      clearTimeout(fallbackTimer);
+      if (statusOverlay) statusOverlay.classList.add("hidden");
+      // Focus the real player immediately and auto-hide top bar
+      try { currentIframe.focus(); } catch (_) {}
+      clearTimeout(dimTimer);
+      dimTimer = setTimeout(hideTopBar, 2600);
+    };
+
+    if (allowAutoFallback) {
+      fallbackTimer = setTimeout(() => {
+        if (activeProviderId === provider.id) tryNextProvider();
+      }, timeoutMs);
+    }
+  }
+
+  Xenon.hub.playerManager = {
+    isOpen() {
+      const layer = document.getElementById("player-layer");
+      return Boolean(layer && !layer.classList.contains("hidden") && activeMedia);
+    },
+
+    open(media, preferredProviderId = null) {
+      const { el, clear } = Xenon.dom;
+      const settings = Xenon.storage.getSettings();
+      const layer = document.getElementById("player-layer");
+      clear(layer);
+      layer.classList.remove("hidden");
+      layer.setAttribute("aria-hidden", "false");
+
+      clearTimers();
+      detachListener();
+      failedIds = new Set();
+      lastSavedSec = 0;
+
+      const prev = Xenon.storage.getHubProgressFor(media);
+      const resumeSec = prev && (media.mediaType === "movie" || (prev.season === media.season && prev.episode === media.episode))
+        ? prev.progress || 0
+        : 0;
+
+      activeMedia = { ...media, progress: resumeSec };
+      orderedProviders = Xenon.hub.providers.getOrderedFor(activeMedia);
+
+      const startProvider = preferredProviderId && Xenon.hub.providers.get(preferredProviderId)
+        ? preferredProviderId
+        : (orderedProviders[0] && orderedProviders[0].id);
+
+      const displayTitle = media.mediaType === "tv" || media.mediaType === "anime"
+        ? `${media.title} · ${media.mediaType === "tv" ? `S${media.season || 1} E${media.episode || 1}` : `Ep ${media.episode || 1}`}`
+        : media.title;
+
+      currentIframe = el("iframe", {
+        tabindex: "0",
+        allowfullscreen: true,
+        referrerpolicy: "no-referrer-when-downgrade"
+      });
+
+      statusOverlay = el("div", { class: "player-status-overlay" }, [
+        el("div", { class: "spinner" }),
+        el("h3", { text: "Loading" }),
+        el("p", { text: "" })
+      ]);
+
+      const stage = el("div", { class: "player-stage" }, [currentIframe, statusOverlay]);
+
+      const triggerStrip = el("div", {
+        class: "player-top-trigger",
+        onMouseenter: () => showTopBar(),
+        onMousemove: () => showTopBar()
+      });
+
+      const group = el("div", { class: "m3-btn-group" }, orderedProviders.map((p) =>
+        el("button", {
+          "data-focusable": true,
+          "data-provider": p.id,
+          onClick: () => {
+            failedIds.delete(p.id);
+            loadProvider(p.id, false);
+          }
+        }, [p.name])
+      ));
+
+      topBar = el("div", {
+        class: "player-top-bar visible",
+        onMouseenter: () => { clearTimeout(dimTimer); hudVisible = true; topBar.classList.remove("dim"); topBar.classList.add("visible"); },
+        onMouseleave: () => { clearTimeout(dimTimer); dimTimer = setTimeout(hideTopBar, 1800); }
+      }, [
+        el("div", { class: "player-top-left" }, [
+          el("button", {
+            class: "m3-icon-btn",
+            "data-focusable": true,
+            "aria-label": "Back",
+            onClick: () => this.close()
+          }, [el("i", { class: "fa-solid fa-arrow-left" })]),
+          el("span", { class: "player-title", text: displayTitle })
+        ]),
+        el("div", { class: "player-top-right" }, [
+          group,
+          media.onNext ? el("button", {
+            class: "m3-btn m3-btn-filled m3-btn-sm",
+            "data-focusable": true,
+            onClick: () => {
+              const fn = media.onNext;
+              this.close();
+              fn();
+            }
+          }, ["Next", el("i", { class: "fa-solid fa-forward-step" })]) : null
+        ])
+      ]);
+
+      layer.appendChild(stage);
+      layer.appendChild(triggerStrip);
+      layer.appendChild(topBar);
+
+      messageHandler = (e) => {
+        const provider = Xenon.hub.providers.get(activeProviderId);
+        if (!provider || !provider.origins.includes(e.origin)) return;
+        const parsed = provider.parseEvent(e.data);
+        if (!parsed) return;
+
+        if (e.data && e.data.event === "play") playing = true;
+        if (e.data && e.data.event === "pause") playing = false;
+
+        if (parsed.type === "ready") {
+          clearTimeout(fallbackTimer);
+          if (statusOverlay) statusOverlay.classList.add("hidden");
+        } else if (parsed.type === "error") {
+          clearTimeout(fallbackTimer);
+          if (settings.autoFallback && !preferredProviderId) tryNextProvider();
+          else Xenon.toast.show(`${provider.name} unavailable`, "error", 3200);
+        } else if (parsed.type === "time" && typeof parsed.currentTime === "number") {
+          clearTimeout(fallbackTimer);
+          curTime = parsed.currentTime;
+          const now = Math.floor(curTime);
+          if (now > 5 && now - lastSavedSec >= 5) {
+            lastSavedSec = now;
+            Xenon.storage.saveHubProgress({
+              id: activeMedia.id,
+              tmdbId: activeMedia.tmdbId,
+              anilistId: activeMedia.anilistId,
+              mediaType: activeMedia.mediaType,
+              title: activeMedia.title,
+              poster: activeMedia.poster,
+              backdrop: activeMedia.backdrop,
+              year: activeMedia.year,
+              season: activeMedia.season || 1,
+              episode: activeMedia.episode || 1,
+              progress: now,
+              duration: Math.floor(parsed.duration || 0),
+              lastProvider: activeProviderId
+            });
+          }
+        } else if (parsed.type === "ended" && activeMedia.onNext) {
+          const fn = activeMedia.onNext;
+          this.close();
+          fn();
+        }
+      };
+      window.addEventListener("message", messageHandler);
+
+      loadProvider(startProvider, settings.autoFallback && !preferredProviderId);
+    },
+
+    onAction(action) {
+      if (action === "playpause") {
+        playing = !playing;
+        sendVidariumCmd(playing ? "play" : "pause");
+        return true;
+      }
+      if (action === "rewind") {
+        curTime = Math.max(0, curTime - 10);
+        sendVidariumCmd("seek", Math.floor(curTime));
+        return true;
+      }
+      if (action === "ff") {
+        curTime += 10;
+        sendVidariumCmd("seek", Math.floor(curTime));
+        return true;
+      }
+      if (action === "red") {
+        if (activeProviderId) {
+          failedIds.delete(activeProviderId);
+          loadProvider(activeProviderId, false);
+        }
+        return true;
+      }
+      if (action === "blue") {
+        this.close();
+        Xenon.app.navigate("launcher");
+        return true;
+      }
+      if (action === "info") {
+        if (hudVisible) hideTopBar();
+        else showTopBar();
+        return true;
+      }
+      if (action === "back" || action === "stop") {
+        this.close();
+        return true;
+      }
+      return false;
+    },
+
+    close() {
+      clearTimers();
+      detachListener();
+      activeMedia = null;
+      activeProviderId = null;
+      currentIframe = null;
+      topBar = null;
+      statusOverlay = null;
+      const layer = document.getElementById("player-layer");
+      Xenon.dom.clear(layer);
+      layer.classList.add("hidden");
+      layer.setAttribute("aria-hidden", "true");
+    }
+  };
+})();
