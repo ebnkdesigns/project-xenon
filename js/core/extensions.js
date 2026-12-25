@@ -21,6 +21,11 @@ window.Xenon = window.Xenon || {};
     try { localStorage.setItem(key, JSON.stringify(list)); } catch (_) {}
   }
 
+  function withCacheBust(url) {
+    const sep = url.includes("?") ? "&" : "?";
+    return `${url}${sep}_=${Date.now()}`;
+  }
+
   function resolveUrl(relOrAbs, baseUrl) {
     try { return new URL(relOrAbs, baseUrl).href; } catch (_) { return relOrAbs; }
   }
@@ -275,8 +280,10 @@ window.Xenon = window.Xenon || {};
       if (!isValidHttpUrl(clean)) {
         throw new Error("Enter a valid http(s) bundle JSON URL.");
       }
-      const sep = clean.includes("?") ? "&" : "?";
-      const res = await fetch(`${clean}${sep}_=${Date.now()}`, { headers: { Accept: "application/json" } });
+      const res = await fetch(withCacheBust(clean), {
+        cache: "no-store",
+        headers: { Accept: "application/json" }
+      });
       if (!res.ok) throw new Error(`Failed to fetch bundle (HTTP ${res.status}).`);
       let data;
       try { data = await res.json(); } catch (_) { throw new Error("URL did not return valid JSON."); }
@@ -313,7 +320,10 @@ window.Xenon = window.Xenon || {};
       const installedPluginIds = [];
 
       for (const entry of selectedAddons || []) {
-        const res = await fetch(entry.resolvedUrl, { headers: { Accept: "application/json" } });
+        const res = await fetch(withCacheBust(entry.resolvedUrl), {
+          cache: "no-store",
+          headers: { Accept: "application/json" }
+        });
         if (!res.ok) throw new Error(`Failed to load addon: ${entry.name || entry.id}`);
         const raw = await res.json();
         const addon = normalizeAddon(raw, entry.resolvedUrl, bundleId);
@@ -324,7 +334,10 @@ window.Xenon = window.Xenon || {};
       const settings = Xenon.storage.getSettings();
       const order = Array.isArray(settings.playerPriority) ? [...settings.playerPriority] : [];
       for (const entry of selectedPlugins || []) {
-        const res = await fetch(entry.resolvedUrl, { headers: { Accept: "application/json" } });
+        const res = await fetch(withCacheBust(entry.resolvedUrl), {
+          cache: "no-store",
+          headers: { Accept: "application/json" }
+        });
         if (!res.ok) throw new Error(`Failed to load plugin: ${entry.name || entry.id}`);
         const raw = await res.json();
         const plugin = normalizePlugin(raw, entry.resolvedUrl, bundleId);
