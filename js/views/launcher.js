@@ -67,7 +67,7 @@ Xenon.views = Xenon.views || {};
           ])
         ]));
       } else {
-        addons.slice(0, 3).forEach((addon, idx) => {
+        addons.forEach((addon, idx) => {
           const isWide = addons.length === 1 || (addons.length === 3 && idx === 2);
           const spanBoth = addons.length === 1;
           const iconNode = addon.icon === "cat-head"
@@ -101,6 +101,8 @@ Xenon.views = Xenon.views || {};
         });
       }
 
+      const bentoClass = addons.length > 3 ? "launcher-bento launcher-bento-many" : "launcher-bento";
+
       const root = el("div", { class: "launcher" }, [
         el("header", { class: "launcher-top" }, [
           el("div", { class: "launcher-brand" }, [
@@ -123,7 +125,7 @@ Xenon.views = Xenon.views || {};
             }, [el("i", { class: "fa-solid fa-gear" })])
           ])
         ]),
-        el("main", { class: "launcher-bento" }, tileEls)
+        el("main", { class: bentoClass }, tileEls)
       ]);
 
       container.appendChild(root);

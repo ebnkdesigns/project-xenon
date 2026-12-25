@@ -53,7 +53,7 @@ Open **Addons & Plugins** (puzzle icon on the launcher, **Xenon+** rail, or **Se
 - **Addons** — TV-supporting sites and web pages shown as tiles on the launcher. Each addon controls its own URL, zoom factor, theme, icon, and cursor behavior (`off`, `on`, or `outside-tv` — automatically enabling the cursor when navigating outside `/tv/`).
 - **Plugins** — Video player definitions used inside **Xenon+** with configurable URL templates and auto-fallback ordering.
 
-### Where to Find Bundles
+### Where to Find Bundles & Create Your Own
 
 You can use any compatible `bundle.json` you host or find online — including the community bundle at **[ebnkdesigns/xenon-extensions](https://github.com/ebnkdesigns/xenon-extensions)**:
 
@@ -61,22 +61,7 @@ You can use any compatible `bundle.json` you host or find online — including t
 https://raw.githubusercontent.com/ebnkdesigns/xenon-extensions/main/bundle.json
 ```
 
-Or create your own bundle JSON following this structure:
-
-```json
-{
-  "type": "bundle",
-  "id": "my.bundle",
-  "name": "My Bundle",
-  "version": "1.0.0",
-  "addons": [
-    { "id": "example-tv", "name": "Example TV", "kind": "tv", "url": "addons/example-tv.json" }
-  ],
-  "plugins": [
-    { "id": "example-player", "name": "Example Player", "url": "plugins/example-player.json" }
-  ]
-}
-```
+To learn how to create your own **addons**, **plugins**, and **bundles** (or request new ones via GitHub Issues), see the **[Xenon Extensions Guide](https://github.com/ebnkdesigns/xenon-extensions/blob/main/GUIDE.md)**.
 
 ---
 

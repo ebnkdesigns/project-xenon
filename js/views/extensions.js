@@ -3,6 +3,31 @@ window.Xenon = window.Xenon || {};
 Xenon.views = Xenon.views || {};
 
 (function () {
+  function tagClass(tag) {
+    const t = String(tag || "").toLowerCase();
+    if (t === "free") return "ext-tag tag-free";
+    if (t === "freemium") return "ext-tag tag-freemium";
+    if (t === "paid") return "ext-tag tag-paid";
+    if (t === "tv support") return "ext-tag tag-tv";
+    if (t === "uses cursor") return "ext-tag tag-cursor";
+    return "ext-tag";
+  }
+
+  function makeTagRow(item, isAddon) {
+    const { el } = Xenon.dom;
+    const raw = Array.isArray(item.tags) ? item.tags : [];
+    const filtered = raw.filter((t) => !(isAddon && item.kind === "tv" && String(t).toLowerCase() === "uses cursor"));
+    if (!filtered.length) return null;
+    // Show key decision tags first, capped cleanly so rows stay compact on TV.
+    const priority = ["paid", "freemium", "free", "tv support", "uses cursor"];
+    const sorted = [...filtered].sort((a, b) => {
+      const ia = priority.indexOf(String(a).toLowerCase());
+      const ib = priority.indexOf(String(b).toLowerCase());
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    }).slice(0, 5);
+    return el("div", { class: "ext-tags" }, sorted.map((t) => el("span", { class: tagClass(t), text: t })));
+  }
+
   function makeSwitch(checked, onChange) {
     const btn = Xenon.dom.el("button", {
       class: "m3-switch",
@@ -54,9 +79,10 @@ Xenon.views = Xenon.views || {};
       }, [
         el("div", { class: "m3-dialog-option-left" }, [
           el("i", { class: kindLabel === "Plugin" ? "fa-solid fa-circle-play" : (item.kind === "tv" ? "fa-solid fa-tv" : "fa-solid fa-globe") }),
-          el("div", { style: { display: "flex", flexDirection: "column" } }, [
+          el("div", { class: "ext-option-meta" }, [
             el("span", { text: `${item.name}` }),
-            item.description ? el("small", { style: { color: "var(--md-sys-color-on-surface-variant)", fontWeight: "400" }, text: item.description }) : null
+            item.description ? el("small", { class: "ext-option-desc", text: item.description }) : null,
+            makeTagRow(item, kindLabel !== "Plugin")
           ])
         ]),
         checkEl
@@ -145,7 +171,8 @@ Xenon.views = Xenon.views || {};
             addonsList.appendChild(el("div", { class: "settings-row" }, [
               el("div", { class: "settings-row-text" }, [
                 el("strong", { text: `${a.name}` }),
-                el("span", { text: `${a.kind === "tv" ? "TV" : "Page"} · v${a.version}` })
+                el("span", { text: `${a.kind === "tv" ? "TV" : "Page"} · v${a.version}` }),
+                makeTagRow(a, true)
               ]),
               el("div", { class: "priority-btns", style: { alignItems: "center", gap: "0.6rem" } }, [
                 makeSwitch(a.enabled !== false, (v) => Xenon.extensions.setAddonEnabled(a.id, v)),
@@ -176,7 +203,8 @@ Xenon.views = Xenon.views || {};
             pluginsList.appendChild(el("div", { class: "settings-row" }, [
               el("div", { class: "settings-row-text" }, [
                 el("strong", { text: `${p.name}` }),
-                el("span", { text: `Player · v${p.version}` })
+                el("span", { text: `Player · v${p.version}` }),
+                makeTagRow(p, false)
               ]),
               el("div", { class: "priority-btns", style: { alignItems: "center", gap: "0.6rem" } }, [
                 makeSwitch(p.enabled !== false, (v) => Xenon.extensions.setPluginEnabled(p.id, v)),

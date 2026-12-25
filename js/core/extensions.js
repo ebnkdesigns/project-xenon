@@ -33,21 +33,62 @@ window.Xenon = window.Xenon || {};
     }
   }
 
+  function normalizeTags(rawTags, opts = {}) {
+    const out = [];
+    const seen = new Set();
+    const add = (t) => {
+      const clean = String(t || "").trim().toLowerCase();
+      if (!clean || seen.has(clean)) return;
+      seen.add(clean);
+      out.push(clean);
+    };
+
+    const tier = String(opts.tier || "").trim().toLowerCase();
+    if (tier === "free" || tier === "freemium" || tier === "paid") add(tier);
+
+    const isTv = opts.kind === "tv";
+    if (isTv) add("tv support");
+    else if (opts.kind === "page" && opts.cursorMode === "on") add("uses cursor");
+
+    if (Array.isArray(rawTags)) {
+      for (const t of rawTags) {
+        const low = String(t || "").trim().toLowerCase();
+        // Never tag TV-supporting addons with "uses cursor"
+        if (isTv && low === "uses cursor") continue;
+        add(low);
+      }
+    }
+    return out;
+  }
+
   function normalizeAddon(data, sourceUrl) {
     if (!data || typeof data !== "object" || data.type !== "addon" || !data.id || !data.name || !isValidHttpUrl(data.url)) {
       throw new Error("Invalid addon JSON");
     }
+    const kind = data.kind === "tv" ? "tv" : "page";
     const mode = data.cursorMode === "on" || data.cursorMode === "outside-tv" ? data.cursorMode : "off";
+    const tier = data.tier === "paid" || data.tier === "freemium" || data.tier === "free" ? data.tier : "";
     return {
       id: String(data.id),
       name: String(data.name),
       sub: String(data.sub || ""),
-      kind: data.kind === "tv" ? "tv" : "page",
+      description: String(data.description || data.sub || ""),
+      kind,
       version: String(data.version || "1.0.0"),
+      author: data.author ? String(data.author) : "",
+      homepage: data.homepage && isValidHttpUrl(data.homepage) ? String(data.homepage) : "",
       url: String(data.url),
       zoom: Number(data.zoom) > 0 ? Number(data.zoom) : 1,
       cursorMode: mode,
       icon: String(data.icon || "fa-solid fa-globe"),
+      tier,
+      tags: normalizeTags(data.tags, { kind, cursorMode: mode, tier }),
+      languages: Array.isArray(data.languages) ? data.languages.map(String) : [],
+      regions: Array.isArray(data.regions) ? data.regions.map(String) : [],
+      features: Array.isArray(data.features) ? data.features.map(String) : [],
+      requiresAccount: Boolean(data.requiresAccount),
+      notes: data.notes ? String(data.notes) : "",
+      updatedAt: data.updatedAt ? String(data.updatedAt) : "",
       theme: data.theme && typeof data.theme === "object" ? data.theme : null,
       sourceUrl,
       enabled: true
@@ -61,10 +102,14 @@ window.Xenon = window.Xenon || {};
     if (!data.movie && !data.tv && !data.anime) {
       throw new Error("Plugin must provide at least one route template");
     }
+    const tier = data.tier === "paid" || data.tier === "freemium" || data.tier === "free" ? data.tier : "free";
     return {
       id: String(data.id),
       name: String(data.name),
+      description: String(data.description || ""),
       version: String(data.version || "1.0.0"),
+      author: data.author ? String(data.author) : "",
+      homepage: data.homepage && isValidHttpUrl(data.homepage) ? String(data.homepage) : "",
       origins: Array.isArray(data.origins) ? data.origins.map(String) : [],
       allow: String(data.allow || "autoplay *; fullscreen *; encrypted-media; picture-in-picture"),
       protocol: data.protocol === "event-v1" || data.protocol === "json-v1" ? data.protocol : "none",
@@ -73,6 +118,12 @@ window.Xenon = window.Xenon || {};
       tv: data.tv ? String(data.tv) : "",
       anime: data.anime ? String(data.anime) : "",
       progressParam: data.progressParam ? String(data.progressParam) : "",
+      tier,
+      tags: normalizeTags(data.tags, { tier }),
+      features: Array.isArray(data.features) ? data.features.map(String) : [],
+      languages: Array.isArray(data.languages) ? data.languages.map(String) : [],
+      notes: data.notes ? String(data.notes) : "",
+      updatedAt: data.updatedAt ? String(data.updatedAt) : "",
       sourceUrl,
       enabled: true
     };
@@ -137,10 +188,12 @@ window.Xenon = window.Xenon || {};
       }
       const addons = Array.isArray(data.addons) ? data.addons.map((a) => ({
         ...a,
+        tags: normalizeTags(a.tags, { kind: a.kind === "tv" ? "tv" : "page", cursorMode: a.cursorMode, tier: a.tier }),
         resolvedUrl: resolveUrl(a.url, clean)
       })) : [];
       const plugins = Array.isArray(data.plugins) ? data.plugins.map((p) => ({
         ...p,
+        tags: normalizeTags(p.tags, { tier: p.tier }),
         resolvedUrl: resolveUrl(p.url, clean)
       })) : [];
       if (!addons.length && !plugins.length) {

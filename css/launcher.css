@@ -423,6 +423,92 @@
   gap: 0.35rem;
 }
 
+/* Extension bundle & installed tags */
+.ext-option-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ext-option-desc {
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 400;
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+
+.ext-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.28rem;
+}
+
+.ext-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.56rem;
+  border-radius: var(--md-shape-full);
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--md-sys-color-on-surface-variant);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: capitalize;
+  line-height: 1.35;
+}
+
+.ext-tag.tag-free {
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.36);
+}
+
+.ext-tag.tag-freemium {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+.ext-tag.tag-paid {
+  background: rgba(244, 63, 94, 0.2);
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.4);
+}
+
+.ext-tag.tag-tv {
+  background: rgba(0, 168, 225, 0.2);
+  color: #7dd3fc;
+  border-color: rgba(0, 168, 225, 0.4);
+}
+
+.ext-tag.tag-cursor {
+  background: rgba(93, 235, 224, 0.18);
+  color: #99f6e4;
+  border-color: rgba(93, 235, 224, 0.36);
+}
+
+/* Scrollable bento when user enables more than 3 addons */
+.launcher-bento.launcher-bento-many {
+  grid-template-columns: 1.25fr repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(11.5rem, 1fr);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0.3rem 0.25rem 1rem;
+  scrollbar-width: none;
+}
+.launcher-bento.launcher-bento-many::-webkit-scrollbar { display: none; }
+.launcher-bento.launcher-bento-many .m3-tile.featured {
+  grid-row: 1 / span 2;
+}
+.launcher-bento.launcher-bento-many .m3-tile {
+  padding: 1.4rem 1.6rem;
+}
+.launcher-bento.launcher-bento-many .m3-tile .tile-text h2 {
+  font-size: 1.65rem;
+}
+
 @media (max-width: 1050px) {
   .launcher { padding: 2rem; }
   .launcher-bento { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
