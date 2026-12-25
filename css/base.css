@@ -384,13 +384,13 @@ select {
 
 .virtual-cursor img {
   display: block;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
 }
 
 .virtual-cursor.clicking img {
   transform: scale(0.88);
-  transform-origin: 3px 2px;
+  transform-origin: 4px 3px;
   transition: transform 90ms ease;
 }
 
