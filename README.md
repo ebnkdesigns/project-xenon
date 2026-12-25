@@ -4,7 +4,7 @@
 
 # Xenon
 
-**Clean, easy-to-use streaming UI for movies, TV shows, and anime on Samsung TVs — simpler than Nuvio, with a remote-first bento launcher, TMDB library, smooth TV cursor, and user-added addons.**
+**Clean, easy-to-use streaming UI for movies, TV shows, and anime on Samsung TVs.**
 
 [![Build Tizen TPK](https://github.com/ebnkdesigns/project-xenon/actions/workflows/build-tpk.yml/badge.svg)](https://github.com/ebnkdesigns/project-xenon/actions/workflows/build-tpk.yml)
 ![Platform](https://img.shields.io/badge/platform-Samsung%20Tizen%20TV-00a8e1)
