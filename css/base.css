@@ -274,6 +274,14 @@ select:focus-visible,
 .m3-btn-group > button:hover,
 .m3-btn-group > button.is-focused {
   transform: scale(1.04);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+}
+
+.m3-btn-group > button.active:hover,
+.m3-btn-group > button.active.is-focused {
+  background: var(--md-sys-color-on-primary-container);
+  color: var(--md-sys-color-on-primary);
 }
 
 /* Chips */
@@ -301,6 +309,8 @@ select:focus-visible,
 .m3-chip.is-focused {
   transform: scale(1.04);
   color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-high);
+  border-color: rgba(255, 255, 255, 0.45);
 }
 
 /* Switch */

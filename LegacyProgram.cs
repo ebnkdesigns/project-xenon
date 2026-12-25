@@ -218,7 +218,7 @@ namespace ProjectXenon
         private static List<string[]> ExtractPlayers(string json)
         {
             var list = new List<string[]>();
-            var matches = Regex.Matches(json, "\\{\"name\":\"((?:\\\\.|[^\"])*)\",\"url\":\"((?:\\\\.|[^\"])*)\"\\}");
+            var matches = Regex.Matches(json, "\\{\\s*\"name\"\\s*:\\s*\"((?:\\\\.|[^\"])*)\"\\s*,\\s*\"url\"\\s*:\\s*\"((?:\\\\.|[^\"])*)\"\\s*\\}");
             foreach (Match m in matches)
             {
                 list.Add(new[] { Regex.Unescape(m.Groups[1].Value), Regex.Unescape(m.Groups[2].Value) });
@@ -306,7 +306,7 @@ namespace ProjectXenon
 
         private void OnUrlChanged(object sender, SmartCallbackArgs e)
         {
-            if (!_isExternalSite) return;
+            if (!_isExternalSite || _isPlayerMode) return;
             ApplyCursorRule(_webView.Url);
         }
 
@@ -332,7 +332,7 @@ namespace ProjectXenon
                 {
                     _webView.SetScale(_activeZoom, new Point { X = 0, Y = 0 });
                 }
-                ApplyCursorRule(url);
+                if (!_isPlayerMode) ApplyCursorRule(url);
                 InjectColorKeyPopup(_hintSec);
             }
         }
@@ -466,6 +466,7 @@ namespace ProjectXenon
                 : "[['#ef4444','Refresh'],['#22c55e','Toggle cursor'],['#3b82f6','Launcher']]";
             _webView.Eval($@"
                 (function() {{
+                    if (!document.body) return;
                     var old = document.getElementById('xenon-native-hint');
                     if (old) old.remove();
                     var bar = document.createElement('div');
@@ -496,6 +497,7 @@ namespace ProjectXenon
             var invScale = (1.0 / Math.Max(0.25, _activeZoom)).ToString("0.###", CultureInfo.InvariantCulture);
             _webView.Eval($@"
                 (function() {{
+                    if (!document.body) return;
                     var old = document.getElementById('xenon-native-toast');
                     if (old) old.remove();
                     var t = document.createElement('div');

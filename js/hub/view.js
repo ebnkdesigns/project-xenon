@@ -42,6 +42,7 @@ Xenon.views = Xenon.views || {};
       clear(modal);
       modal.classList.add("hidden");
       modal.setAttribute("aria-hidden", "true");
+      modal.onclick = null;
     };
 
     modal.onclick = (e) => { if (e.target === modal) closeModal(); };
@@ -70,6 +71,7 @@ Xenon.views = Xenon.views || {};
       Xenon.dom.clear(modal);
       modal.classList.add("hidden");
       modal.setAttribute("aria-hidden", "true");
+      modal.onclick = null;
       return true;
     }
     return false;
@@ -777,10 +779,6 @@ Xenon.views = Xenon.views || {};
     },
 
     onBack() {
-      if (Xenon.cursor && Xenon.cursor.isEnabled()) {
-        Xenon.cursor.disable();
-        return;
-      }
       if (closeModalIfOpen()) return;
       if (Xenon.hub.playerManager.isOpen()) {
         Xenon.hub.playerManager.close();

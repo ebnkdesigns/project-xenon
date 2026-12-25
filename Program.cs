@@ -296,7 +296,7 @@ namespace ProjectXenon
 
         private void OnUrlChanged(object sender, WebViewUrlChangedEventArgs e)
         {
-            if (!_isExternalSite) return;
+            if (!_isExternalSite || _isPlayerMode) return;
             ApplyCursorRule(_webView.Url);
         }
 
@@ -323,7 +323,7 @@ namespace ProjectXenon
             if (!string.IsNullOrEmpty(url) && !url.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
             {
                 if (Math.Abs(_activeZoom - 1.0f) > 0.01f) _webView.PageZoomFactor = _activeZoom;
-                ApplyCursorRule(url);
+                if (!_isPlayerMode) ApplyCursorRule(url);
                 InjectColorKeyPopup(_hintSec);
             }
         }
@@ -502,6 +502,7 @@ namespace ProjectXenon
                 : "[['#ef4444','Refresh'],['#22c55e','Toggle cursor'],['#3b82f6','Launcher']]";
             _webView.EvaluateJavaScript($@"
                 (function() {{
+                    if (!document.body) return;
                     var old = document.getElementById('xenon-native-hint');
                     if (old) old.remove();
                     var bar = document.createElement('div');
@@ -532,6 +533,7 @@ namespace ProjectXenon
             var invScale = (1.0 / Math.Max(0.25, _activeZoom)).ToString("0.###", CultureInfo.InvariantCulture);
             _webView.EvaluateJavaScript($@"
                 (function() {{
+                    if (!document.body) return;
                     var old = document.getElementById('xenon-native-toast');
                     if (old) old.remove();
                     var t = document.createElement('div');

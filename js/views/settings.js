@@ -45,6 +45,7 @@ Xenon.views = Xenon.views || {};
       clear(modal);
       modal.classList.add("hidden");
       modal.setAttribute("aria-hidden", "true");
+      modal.onclick = null;
       if (triggerBtn) Xenon.focus.set(triggerBtn, false);
     };
 
@@ -138,7 +139,7 @@ Xenon.views = Xenon.views || {};
       enabledPlugins.forEach((p) => { if (!priority.includes(p.id)) priority.push(p.id); });
 
       const priorityBox = el("div", { class: "priority-list" });
-      function renderPriority() {
+      function renderPriority(focusId = null, focusDir = null) {
         clear(priorityBox);
         if (!priority.length) {
           priorityBox.appendChild(el("div", { class: "priority-item" }, [
@@ -151,42 +152,48 @@ Xenon.views = Xenon.views || {};
           ]));
           return;
         }
+        let targetBtn = null;
         priority.forEach((id, idx) => {
           const p = pluginMap[id];
+          const upBtn = el("button", {
+            class: "m3-btn m3-btn-tonal m3-btn-sm",
+            "data-focusable": true,
+            disabled: idx === 0,
+            onClick: () => {
+              if (idx === 0) return;
+              [priority[idx - 1], priority[idx]] = [priority[idx], priority[idx - 1]];
+              renderPriority(id, "up");
+            }
+          }, [el("i", { class: "fa-solid fa-chevron-up" })]);
+          const downBtn = el("button", {
+            class: "m3-btn m3-btn-tonal m3-btn-sm",
+            "data-focusable": true,
+            disabled: idx === priority.length - 1,
+            onClick: () => {
+              if (idx >= priority.length - 1) return;
+              [priority[idx], priority[idx + 1]] = [priority[idx + 1], priority[idx]];
+              renderPriority(id, "down");
+            }
+          }, [el("i", { class: "fa-solid fa-chevron-down" })]);
+          if (focusId === id) {
+            if (focusDir === "up") targetBtn = !upBtn.disabled ? upBtn : downBtn;
+            else if (focusDir === "down") targetBtn = !downBtn.disabled ? downBtn : upBtn;
+          }
           priorityBox.appendChild(el("div", { class: "priority-item" }, [
             el("div", { class: "priority-left" }, [
               el("span", { class: "priority-num", text: String(idx + 1) }),
               el("span", { text: p ? p.name : id })
             ]),
-            el("div", { class: "priority-btns" }, [
-              el("button", {
-                class: "m3-btn m3-btn-tonal m3-btn-sm",
-                "data-focusable": true,
-                disabled: idx === 0,
-                onClick: () => {
-                  if (idx === 0) return;
-                  [priority[idx - 1], priority[idx]] = [priority[idx], priority[idx - 1]];
-                  renderPriority();
-                }
-              }, [el("i", { class: "fa-solid fa-chevron-up" })]),
-              el("button", {
-                class: "m3-btn m3-btn-tonal m3-btn-sm",
-                "data-focusable": true,
-                disabled: idx === priority.length - 1,
-                onClick: () => {
-                  if (idx >= priority.length - 1) return;
-                  [priority[idx], priority[idx + 1]] = [priority[idx + 1], priority[idx]];
-                  renderPriority();
-                }
-              }, [el("i", { class: "fa-solid fa-chevron-down" })])
-            ])
+            el("div", { class: "priority-btns" }, [upBtn, downBtn])
           ]));
         });
+        if (targetBtn) Xenon.focus.set(targetBtn, false);
       }
       renderPriority();
 
       function save() {
-        const rawHint = Number(hintSecInput.value);
+        const hintRawStr = hintSecInput.value.trim();
+        const rawHint = hintRawStr === "" ? 10 : Number(hintRawStr);
         Xenon.storage.saveSettings({
           tmdbApiKey: tmdbInput.value.trim(),
           anilistEnabled: anilistVal,
@@ -333,6 +340,7 @@ Xenon.views = Xenon.views || {};
         Xenon.dom.clear(modal);
         modal.classList.add("hidden");
         modal.setAttribute("aria-hidden", "true");
+        modal.onclick = null;
         return;
       }
       Xenon.app.navigate("launcher");

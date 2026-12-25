@@ -403,8 +403,9 @@
   font-size: 1.06rem;
 }
 
-.m3-input:focus {
-  border-color: rgba(255, 255, 255, 0.62);
+.m3-input:focus,
+.m3-input.is-focused {
+  border-color: rgba(255, 255, 255, 0.65);
 }
 
 .priority-list {
