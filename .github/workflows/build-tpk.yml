@@ -1,9 +1,10 @@
 name: Build Tizen TPK
 
 on:
-  push:
-    branches: [ main, master ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-tpk:
@@ -12,6 +13,25 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bump app version for this compile
+        run: |
+          APP_VERSION="1.0.${{ github.run_number }}"
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "Building Xenon v$APP_VERSION"
+          python3 -c "
+          import re
+          v = '$APP_VERSION'
+          for path in ['tizen-manifest.xml', 'config.xml']:
+              with open(path, 'r', encoding='utf-8') as f:
+                  s = f.read()
+              s = re.sub(r'version=\"[0-9]+\.[0-9]+\.[0-9]+\"', f'version=\"{v}\"', s, count=1)
+              with open(path, 'w', encoding='utf-8') as f:
+                  f.write(s)
+          "
+          grep -n 'version=' tizen-manifest.xml config.xml
 
       - name: Setup .NET 8 SDK
         uses: actions/setup-dotnet@v4
@@ -34,12 +54,33 @@ jobs:
       - name: Restore & build unsigned .tpk
         run: |
           dotnet restore Xenon.csproj
-          dotnet build Xenon.csproj -c Release --no-restore
+          dotnet build Xenon.csproj -c Release --no-restore -p:Version="$APP_VERSION"
 
       - name: Upload .tpk artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ProjectXenon-tpk
+          name: ProjectXenon-tpk-v${{ env.APP_VERSION }}
           path: |
             **/bin/Release/**/*.tpk
             **/bin/Debug/**/*.tpk
+
+      - name: Publish GitHub Release with changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${APP_VERSION}"
+          PREV_TAG="$(git tag --sort=-creatordate | head -n 1)"
+          {
+            echo "## What's Changed"
+            if [ -n "$PREV_TAG" ]; then
+              git log "${PREV_TAG}..HEAD" --pretty=format:"- %s (%h)"
+            else
+              git log -n 20 --pretty=format:"- %s (%h)"
+            fi
+            echo ""
+          } > release_notes.md
+          TPK_FILE="$(find bin/Release -name '*.tpk' | head -n 1)"
+          gh release create "$TAG" "$TPK_FILE" \
+            --title "Xenon $TAG" \
+            --notes-file release_notes.md \
+            --target "${{ github.sha }}"
