@@ -53,6 +53,6 @@ Open `http://127.0.0.1:8080` and navigate with **Arrow keys**, **Enter**, **Esc*
 
 ## License
 
-Licensed under the **MIT + No Capture License (MITNC-1.1)** from [`the-shop/mitnc`](https://github.com/the-shop/mitnc) — see [LICENSE](LICENSE).
+Licensed under a modified **MIT + NO CLAUDE License (MITNC-1.0)** based on [`the-shop/mitnc` v1.1](https://github.com/the-shop/mitnc/tree/v1.1/versions/MITNC-1.0), extended to also exclude **OpenAI / ChatGPT** — see [LICENSE](LICENSE).
 
-*(MITNC-1.1 is a source-available license, not an OSI-approved open-source license.)*
+*(Source-available license, not an OSI-approved open-source license.)*
