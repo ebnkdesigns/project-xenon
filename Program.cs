@@ -22,8 +22,11 @@ namespace ProjectXenon
         private static readonly Color BgColor = new Color(0.059f, 0.090f, 0.118f, 1.0f);
 
         private WebView _webView;
-        private View _cursorView;
+        private ImageView _cursorView;
         private string _homeUrl;
+
+        private const int CursorHotspotX = 4;
+        private const int CursorHotspotY = 3;
 
         private bool _isExternalSite;
         private bool _cursorEnabled;
@@ -86,14 +89,12 @@ namespace ProjectXenon
 
             window.Add(_webView);
 
-            _cursorView = new View
+            var cursorPath = System.IO.Path.Combine(resDir, "web", "assets", "cursor-macos.png");
+            _cursorView = new ImageView
             {
-                Size2D = new Size2D(28, 28),
-                Position2D = new Position2D(_cursorX - 14, _cursorY - 14),
-                CornerRadius = 14f,
-                BackgroundColor = new Color(0.36f, 0.92f, 0.88f, 0.92f),
-                BorderlineWidth = 3f,
-                BorderlineColor = new Color(0.01f, 0.13f, 0.14f, 1.0f),
+                Size2D = new Size2D(28, 36),
+                Position2D = new Position2D(_cursorX - CursorHotspotX, _cursorY - CursorHotspotY),
+                ResourceUrl = cursorPath,
                 Sensitive = false
             };
             _cursorView.Hide();
@@ -258,7 +259,7 @@ namespace ProjectXenon
             {
                 _cursorX = Math.Max(16, Math.Min(_screenW - 16, _cursorX));
                 _cursorY = Math.Max(16, Math.Min(_screenH - 16, _cursorY));
-                _cursorView.Position2D = new Position2D(_cursorX - 14, _cursorY - 14);
+                _cursorView.Position2D = new Position2D(_cursorX - CursorHotspotX, _cursorY - CursorHotspotY);
                 _cursorView.Show();
                 _cursorView.RaiseToTop();
             }
@@ -305,7 +306,7 @@ namespace ProjectXenon
                 _cursorAnim.AnimateTo(
                     _cursorView,
                     "Position",
-                    new Position(_cursorX - 14, _cursorY - 14, 0),
+                    new Position(_cursorX - CursorHotspotX, _cursorY - CursorHotspotY, 0),
                     0,
                     85,
                     new AlphaFunction(AlphaFunction.BuiltinFunctions.EaseOut)
@@ -314,7 +315,7 @@ namespace ProjectXenon
             }
             catch
             {
-                _cursorView.Position2D = new Position2D(_cursorX - 14, _cursorY - 14);
+                _cursorView.Position2D = new Position2D(_cursorX - CursorHotspotX, _cursorY - CursorHotspotY);
             }
 
             if (_cursorY >= _screenH - 60 && dirY > 0) _webView.ScrollBy(0, 80);

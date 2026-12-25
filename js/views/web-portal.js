@@ -32,7 +32,7 @@ Xenon.views = Xenon.views || {};
 
     hintEl = el("div", { class: "portal-hint", "aria-live": "polite" }, [
       el("span", { class: "portal-hint-item" }, [el("span", { class: "color-dot red" }), "Refresh"]),
-      el("span", { class: "portal-hint-item" }, [el("span", { class: "color-dot green" }), "Switch focus"]),
+      el("span", { class: "portal-hint-item" }, [el("span", { class: "color-dot green" }), "Toggle cursor"]),
       el("span", { class: "portal-hint-item" }, [el("span", { class: "color-dot blue" }), "Launcher"])
     ]);
 
