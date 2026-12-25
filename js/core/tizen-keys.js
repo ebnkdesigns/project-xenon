@@ -94,6 +94,10 @@ window.Xenon = window.Xenon || {};
     isTextInput,
     exitApp() {
       try {
+        if (window.xenonBridge && typeof window.xenonBridge.postMessage === "function") {
+          window.xenonBridge.postMessage(JSON.stringify({ action: "exit" }));
+          return;
+        }
         if (window.tizen && tizen.application) {
           tizen.application.getCurrentApplication().exit();
           return;

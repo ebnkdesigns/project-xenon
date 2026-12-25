@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text.Json;
 using Tizen.Applications;
 using Tizen.NUI;
@@ -17,6 +18,9 @@ namespace ProjectXenon
 
     public class Program : NUIApplication
     {
+        private const string LogTag = "Xenon";
+        private static readonly Color BgColor = new Color(0.059f, 0.090f, 0.118f, 1.0f);
+
         private WebView _webView;
         private View _cursorView;
         private string _homeUrl;
@@ -27,11 +31,15 @@ namespace ProjectXenon
         private int _hintSec = 10;
         private string _activeCursorMode = "off";
 
+        private int _screenW = 1920;
+        private int _screenH = 1080;
         private int _cursorX = 960;
         private int _cursorY = 540;
         private const int CursorStep = 34;
-        private const int ScreenW = 1920;
-        private const int ScreenH = 1080;
+
+        private string _lastKeySig = "";
+        private uint _lastKeyTime;
+        private long _lastKeyTicks;
 
         protected override void OnCreate()
         {
@@ -39,28 +47,36 @@ namespace ProjectXenon
 
             var resDir = Current.DirectoryInfo.Resource;
             var indexPath = System.IO.Path.Combine(resDir, "web", "index.html");
-            _homeUrl = "file://" + indexPath;
+            _homeUrl = new Uri(indexPath).AbsoluteUri;
 
             var window = Window.Default;
-            window.BackgroundColor = Color.Black;
+            window.BackgroundColor = BgColor;
             window.KeyEvent += OnWindowKeyEvent;
+            window.Resized += OnWindowResized;
+
+            UpdateScreenSize(window.WindowSize);
 
             _webView = new WebView
             {
+                Position2D = new Position2D(0, 0),
+                Size2D = new Size2D(_screenW, _screenH),
                 WidthResizePolicy = ResizePolicyType.FillToParent,
                 HeightResizePolicy = ResizePolicyType.FillToParent,
+                ContentBackgroundColor = BgColor,
                 EnableJavaScript = true,
                 LoadImagesAutomatically = true,
                 MouseEventsEnabled = true,
                 KeyEventsEnabled = true,
                 VideoHoleEnabled = true,
                 CursorEnabledByClient = false,
+                PageZoomFactor = 1.0f,
                 Focusable = true
             };
 
             _webView.AddJavaScriptMessageHandler("xenonBridge", OnBridgeMessage);
             _webView.UrlChanged += OnUrlChanged;
             _webView.PageLoadFinished += OnPageLoadFinished;
+            _webView.KeyEvent += OnWebViewKeyEvent;
 
             window.Add(_webView);
 
@@ -77,7 +93,39 @@ namespace ProjectXenon
             _cursorView.Hide();
             window.Add(_cursorView);
 
+            FocusWebView();
             GoHome();
+        }
+
+        private void UpdateScreenSize(Size2D size)
+        {
+            if (size == null || size.Width <= 0 || size.Height <= 0) return;
+            _screenW = size.Width;
+            _screenH = size.Height;
+            _cursorX = Math.Max(16, Math.Min(_screenW - 16, _cursorX));
+            _cursorY = Math.Max(16, Math.Min(_screenH - 16, _cursorY));
+        }
+
+        private void OnWindowResized(object sender, Window.ResizedEventArgs e)
+        {
+            UpdateScreenSize(e?.WindowSize);
+            if (_webView != null)
+            {
+                _webView.Size2D = new Size2D(_screenW, _screenH);
+            }
+        }
+
+        private void FocusWebView()
+        {
+            if (_webView == null) return;
+            try
+            {
+                FocusManager.Instance.SetCurrentFocusView(_webView);
+            }
+            catch (Exception ex)
+            {
+                Tizen.Log.Warn(LogTag, $"SetCurrentFocusView failed: {ex.Message}");
+            }
         }
 
         private void GoHome()
@@ -88,6 +136,7 @@ namespace ProjectXenon
             SetCursorEnabled(false, showToast: false);
             _webView.PageZoomFactor = 1.0f;
             _webView.LoadUrl(_homeUrl);
+            FocusWebView();
         }
 
         private void OpenExternalSite(string url, float zoom, int hintSec, string cursorMode)
@@ -98,9 +147,12 @@ namespace ProjectXenon
             _activeZoom = zoom > 0.2f ? zoom : 1.0f;
             _hintSec = Math.Max(0, Math.Min(30, hintSec));
             _activeCursorMode = string.IsNullOrWhiteSpace(cursorMode) ? "off" : cursorMode;
+            _cursorX = _screenW / 2;
+            _cursorY = _screenH / 2;
 
             _webView.PageZoomFactor = _activeZoom;
             _webView.LoadUrl(url);
+            FocusWebView();
             ApplyCursorRule(url);
         }
 
@@ -128,9 +180,9 @@ namespace ProjectXenon
                         break;
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // Ignore malformed messages
+                Tizen.Log.Warn(LogTag, $"Bridge parse error: {ex.Message}");
             }
         }
 
@@ -142,12 +194,18 @@ namespace ProjectXenon
 
         private void OnPageLoadFinished(object sender, WebViewPageLoadEventArgs e)
         {
-            if (!_isExternalSite) return;
+            FocusWebView();
 
             var url = !string.IsNullOrEmpty(e?.PageUrl) ? e.PageUrl : _webView.Url;
+            if (!_isExternalSite)
+            {
+                _webView.PageZoomFactor = 1.0f;
+                return;
+            }
+
             if (!string.IsNullOrEmpty(url) && !url.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
             {
-                if (_activeZoom != 1.0f) _webView.PageZoomFactor = _activeZoom;
+                if (Math.Abs(_activeZoom - 1.0f) > 0.01f) _webView.PageZoomFactor = _activeZoom;
                 ApplyCursorRule(url);
                 InjectColorKeyPopup(_hintSec);
             }
@@ -183,8 +241,8 @@ namespace ProjectXenon
             _cursorEnabled = enabled;
             if (enabled)
             {
-                _cursorX = Math.Max(16, Math.Min(ScreenW - 16, _cursorX));
-                _cursorY = Math.Max(16, Math.Min(ScreenH - 16, _cursorY));
+                _cursorX = Math.Max(16, Math.Min(_screenW - 16, _cursorX));
+                _cursorY = Math.Max(16, Math.Min(_screenH - 16, _cursorY));
                 _cursorView.Position2D = new Position2D(_cursorX - 14, _cursorY - 14);
                 _cursorView.Show();
                 _cursorView.RaiseToTop();
@@ -202,15 +260,16 @@ namespace ProjectXenon
 
         private void MoveCursor(int dx, int dy)
         {
-            _cursorX = Math.Max(8, Math.Min(ScreenW - 8, _cursorX + dx));
-            _cursorY = Math.Max(8, Math.Min(ScreenH - 8, _cursorY + dy));
+            _cursorX = Math.Max(8, Math.Min(_screenW - 8, _cursorX + dx));
+            _cursorY = Math.Max(8, Math.Min(_screenH - 8, _cursorY + dy));
             _cursorView.Position2D = new Position2D(_cursorX - 14, _cursorY - 14);
 
-            if (_cursorY >= ScreenH - 60 && dy > 0) _webView.ScrollBy(0, 140);
+            if (_cursorY >= _screenH - 60 && dy > 0) _webView.ScrollBy(0, 140);
             if (_cursorY <= 60 && dy < 0) _webView.ScrollBy(0, -140);
 
-            var cssX = (int)Math.Round(_cursorX / _activeZoom);
-            var cssY = (int)Math.Round(_cursorY / _activeZoom);
+            var inv = CultureInfo.InvariantCulture;
+            var cssX = ((int)Math.Round(_cursorX / _activeZoom)).ToString(inv);
+            var cssY = ((int)Math.Round(_cursorY / _activeZoom)).ToString(inv);
             _webView.EvaluateJavaScript($@"
                 (function() {{
                     var el = document.elementFromPoint({cssX}, {cssY});
@@ -223,8 +282,9 @@ namespace ProjectXenon
 
         private void ClickAtCursor()
         {
-            var cssX = (int)Math.Round(_cursorX / _activeZoom);
-            var cssY = (int)Math.Round(_cursorY / _activeZoom);
+            var inv = CultureInfo.InvariantCulture;
+            var cssX = ((int)Math.Round(_cursorX / _activeZoom)).ToString(inv);
+            var cssY = ((int)Math.Round(_cursorY / _activeZoom)).ToString(inv);
             _webView.EvaluateJavaScript($@"
                 (function() {{
                     var el = document.elementFromPoint({cssX}, {cssY});
@@ -287,40 +347,100 @@ namespace ProjectXenon
             ");
         }
 
-        private void OnWindowKeyEvent(object sender, Window.KeyEventArgs e)
+        private static string MapRemoteAction(string name, int code)
         {
-            if (e.Key.State != Key.StateType.Down) return;
+            if (name == "Left" || name == "ArrowLeft" || code == 37) return "left";
+            if (name == "Right" || name == "ArrowRight" || code == 39) return "right";
+            if (name == "Up" || name == "ArrowUp" || code == 38) return "up";
+            if (name == "Down" || name == "ArrowDown" || code == 40) return "down";
+            if (name == "Return" || name == "Select" || name == "KP_Enter" || name == "XF86Select" || name == "Enter" || code == 13) return "enter";
+            if (name == "XF86Back" || name == "Escape" || name == "Back" || code == 10009 || code == 27) return "back";
+            if (name == "XF86Red" || name == "ColorF0Red" || name == "Red" || code == 403) return "red";
+            if (name == "XF86Green" || name == "ColorF1Green" || name == "Green" || code == 404) return "green";
+            if (name == "XF86Yellow" || name == "ColorF2Yellow" || name == "Yellow" || code == 405) return "yellow";
+            if (name == "XF86Blue" || name == "ColorF3Blue" || name == "Blue" || code == 406) return "blue";
+            if (name == "XF86AudioPlay" || name == "XF86AudioPause" || name == "XF86AudioPlayPause" || name == "XF86PlayPause" || code == 415 || code == 19 || code == 10252) return "playpause";
+            if (name == "XF86AudioStop" || code == 413) return "stop";
+            if (name == "XF86AudioRewind" || name == "XF86AudioPrev" || code == 412) return "rewind";
+            if (name == "XF86AudioForward" || name == "XF86AudioNext" || code == 417) return "ff";
+            if (name == "XF86Info" || name == "Info" || code == 457) return "info";
+            return null;
+        }
 
-            var name = e.Key.KeyPressedName ?? "";
-            var code = e.Key.KeyCode;
+        private bool IsDuplicateKeyEvent(Key key)
+        {
+            var sig = $"{key.KeyPressedName}:{key.KeyCode}";
+            var nowTicks = DateTime.UtcNow.Ticks;
+            if (key.Time != 0 && key.Time == _lastKeyTime && sig == _lastKeySig)
+            {
+                return true;
+            }
+            if (sig == _lastKeySig && (nowTicks - _lastKeyTicks) < TimeSpan.TicksPerMillisecond * 40)
+            {
+                return true;
+            }
+            _lastKeySig = sig;
+            _lastKeyTime = key.Time;
+            _lastKeyTicks = nowTicks;
+            return false;
+        }
 
-            bool isRed = name == "XF86Red" || name == "ColorF0Red" || code == 403;
-            bool isGreen = name == "XF86Green" || name == "ColorF1Green" || code == 404;
-            bool isBlue = name == "XF86Blue" || name == "ColorF3Blue" || code == 406;
-            bool isBack = name == "XF86Back" || name == "Escape" || code == 10009;
+        private bool HandleRemoteKey(Key key)
+        {
+            if (key == null || key.State != Key.StateType.Down) return false;
+            if (IsDuplicateKeyEvent(key)) return false;
+
+            var name = key.KeyPressedName ?? "";
+            var code = key.KeyCode;
+            var action = MapRemoteAction(name, code);
+
+            Tizen.Log.Info(LogTag, $"Key name='{name}' code={code} action='{action}' external={_isExternalSite}");
+            if (action == null) return false;
 
             if (_isExternalSite)
             {
-                if (isRed) { _webView.ReloadWithoutCache(); ShowToast("Refreshed"); return; }
-                if (isGreen) { SetCursorEnabled(!_cursorEnabled, showToast: true); return; }
-                if (isBlue) { GoHome(); return; }
-                if (isBack)
+                if (action == "red") { _webView.ReloadWithoutCache(); ShowToast("Refreshed"); return true; }
+                if (action == "green") { SetCursorEnabled(!_cursorEnabled, showToast: true); return true; }
+                if (action == "blue") { GoHome(); return true; }
+                if (action == "back")
                 {
                     if (_cursorEnabled) SetCursorEnabled(false, showToast: true);
                     else if (_webView.CanGoBack()) _webView.GoBack();
                     else GoHome();
-                    return;
+                    return true;
                 }
 
                 if (_cursorEnabled)
                 {
-                    if (name == "Left") { MoveCursor(-CursorStep, 0); return; }
-                    if (name == "Right") { MoveCursor(CursorStep, 0); return; }
-                    if (name == "Up") { MoveCursor(0, -CursorStep); return; }
-                    if (name == "Down") { MoveCursor(0, CursorStep); return; }
-                    if (name == "Return" || name == "Select") { ClickAtCursor(); return; }
+                    if (action == "left") { MoveCursor(-CursorStep, 0); return true; }
+                    if (action == "right") { MoveCursor(CursorStep, 0); return true; }
+                    if (action == "up") { MoveCursor(0, -CursorStep); return true; }
+                    if (action == "down") { MoveCursor(0, CursorStep); return true; }
+                    if (action == "enter") { ClickAtCursor(); return true; }
                 }
+                return false;
             }
+
+            // Inside Xenon's own UI (Launcher / Xenon+ / Addons / Settings)
+            _webView.EvaluateJavaScript(
+                $"window.Xenon && window.Xenon.app && typeof window.Xenon.app.handleNativeAction === 'function' && window.Xenon.app.handleNativeAction('{action}');"
+            );
+
+            // Consume system/color/media/back keys so TV shell or iframes don't steal them.
+            // Let D-pad/Enter fall through to Chromium as well so text inputs still work
+            // (js/app.js deduplicates cross-source echoes within 160ms).
+            return action == "back" || action == "red" || action == "green" || action == "yellow" || action == "blue"
+                || action == "playpause" || action == "stop" || action == "rewind" || action == "ff" || action == "info";
+        }
+
+        private bool OnWebViewKeyEvent(object sender, View.KeyEventArgs e)
+        {
+            return HandleRemoteKey(e?.Key);
+        }
+
+        private void OnWindowKeyEvent(object sender, Window.KeyEventArgs e)
+        {
+            HandleRemoteKey(e?.Key);
         }
 
         static void Main(string[] args)

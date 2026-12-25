@@ -428,7 +428,7 @@ select {
 .modal-layer {
   position: fixed;
   inset: 0;
-  background: rgba(0, 5, 13, 0.78);
+  background: rgba(0, 5, 13, 0.88);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;

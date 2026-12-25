@@ -18,66 +18,95 @@ window.Xenon = window.Xenon || {};
     view.mount(container, params || {});
   }
 
-  function onKeyDown(e) {
-    const action = Xenon.keys.normalizeAction(e);
-    if (!action) return;
+  let lastDomAction = "";
+  let lastDomAt = 0;
+  let lastNativeAction = "";
+  let lastNativeAt = 0;
+
+  function dispatchAction(action, source, rawEvent) {
+    if (!action) return false;
+    const now = Date.now();
+    if (source === "dom") {
+      if (lastNativeAction === action && now - lastNativeAt < 160) {
+        if (rawEvent) rawEvent.preventDefault();
+        return true;
+      }
+      lastDomAction = action;
+      lastDomAt = now;
+    } else if (source === "native") {
+      if (lastDomAction === action && now - lastDomAt < 160) {
+        return true;
+      }
+      lastNativeAction = action;
+      lastNativeAt = now;
+    }
 
     const focused = document.activeElement;
     const typing = Xenon.keys.isTextInput(focused);
 
     if (typing && (action === "left" || action === "right" || action === "enter")) {
-      return;
+      return false;
     }
 
     if (action === "back") {
-      e.preventDefault();
+      if (rawEvent) rawEvent.preventDefault();
       if (typing) {
         focused.blur();
-        return;
+        return true;
       }
       if (activeView && typeof activeView.onBack === "function") {
         activeView.onBack();
       } else if (activeName !== "launcher") {
         navigate("launcher");
       }
-      return;
+      return true;
     }
 
     // Active view handles Red/Green/Blue and player keys first
     if (activeView && typeof activeView.onAction === "function" && activeView.onAction(action)) {
-      e.preventDefault();
-      return;
+      if (rawEvent) rawEvent.preventDefault();
+      return true;
     }
 
     // Virtual cursor mode (Xenon+) handles D-pad & Enter
     if (Xenon.cursor && Xenon.cursor.isEnabled()) {
       if (action === "left" || action === "right" || action === "up" || action === "down") {
-        e.preventDefault();
+        if (rawEvent) rawEvent.preventDefault();
         Xenon.cursor.move(action);
-        return;
+        return true;
       }
       if (action === "enter") {
-        e.preventDefault();
+        if (rawEvent) rawEvent.preventDefault();
         Xenon.cursor.click();
-        return;
+        return true;
       }
     }
 
     if (action === "left" || action === "right" || action === "up" || action === "down") {
-      e.preventDefault();
+      if (rawEvent) rawEvent.preventDefault();
       if (typing) focused.blur();
       Xenon.focus.move(action);
-      return;
+      return true;
     }
 
     if (action === "enter") {
-      e.preventDefault();
+      if (rawEvent) rawEvent.preventDefault();
       Xenon.focus.activate();
+      return true;
     }
+
+    return false;
+  }
+
+  function onKeyDown(e) {
+    const action = Xenon.keys.normalizeAction(e);
+    if (!action) return;
+    dispatchAction(action, "dom", e);
   }
 
   Xenon.app = {
     navigate,
+    handleNativeAction: (action) => dispatchAction(action, "native", null),
     getActiveView: () => activeName
   };
 
