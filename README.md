@@ -88,8 +88,8 @@ To learn how to create your own **addons**, **plugins**, and **bundles**, read *
 | Release File | Target Framework | Samsung TV Tizen Version |
 | :--- | :---: | :--- |
 | `com.projectxenon.tv-1.0.x.tpk` | `net8.0-tizen` (API 10) | **Tizen 10.0+** (2026 TVs & upgraded models) |
-| `com.projectxenon.tv-1.0.x-tizen8.tpk` | `net6.0-tizen8.0` (API 8) | **Tizen 8.0–9.0** (2024–2025 TVs) |
-| `com.projectxenon.tv-1.0.x-tizen55.tpk` | `tizen60` (API 6, ElmSharp) | **Tizen 5.5–7.0** (2020–2023 TVs — experimental) |
+| `com.projectxenon.tv-1.0.x-tizen8-9.tpk` | `net6.0-tizen8.0` (API 8) | **Tizen 8.0–9.0** (2024–2025 TVs) |
+| `com.projectxenon.tv-1.0.x-tizen5.5-7.tpk` | `tizen60` (API 6, ElmSharp) | **Tizen 5.5–7.0** (2020–2023 TVs — experimental) |
 
 ---
 

@@ -28,21 +28,19 @@
   gap: 1.35rem;
   padding: 0.78rem 1.45rem;
   border-radius: var(--md-shape-full);
-  background: rgba(15, 23, 30, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  background: rgba(15, 23, 30, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #f2f5f7;
   font-size: 1.08rem;
   font-weight: 600;
   z-index: 9600;
   pointer-events: none;
   opacity: 1;
-  transition: opacity 420ms ease, transform 420ms ease;
+  transition: opacity 260ms ease;
 }
 
 .portal-hint.leaving {
   opacity: 0;
-  transform: translateX(-50%) translateY(12px);
 }
 
 .portal-hint-item {
@@ -141,7 +139,7 @@
   padding: 1rem 1.6rem;
   background: linear-gradient(180deg, rgba(2, 13, 24, 0.92) 0%, rgba(2, 13, 24, 0) 100%);
   z-index: 7;
-  transition: opacity var(--md-motion-effects), transform var(--md-motion-effects);
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
 }
 
 .player-top-bar.dim {

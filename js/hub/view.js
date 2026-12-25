@@ -174,7 +174,7 @@ Xenon.views = Xenon.views || {};
         inList = Xenon.storage.toggleHubWatchlist(item);
         clear(btn);
         btn.appendChild(el("i", { class: inList ? "fa-solid fa-bookmark" : "fa-regular fa-bookmark" }));
-        btn.appendChild(document.createTextNode(inList ? " Saved" : " Watchlist"));
+        btn.appendChild(document.createTextNode(inList ? "Saved" : "Watchlist"));
       }
     }, [el("i", { class: inList ? "fa-solid fa-bookmark" : "fa-regular fa-bookmark" }), inList ? "Saved" : "Watchlist"]);
     return btn;
@@ -209,9 +209,9 @@ Xenon.views = Xenon.views || {};
           el("div", { class: "hero-actions" }, [
             playBtn,
             makeWatchlistBtn(item),
-            el("div", { class: "m3-btn-group" }, providers.map((p) =>
+            providers.length ? el("div", { class: "m3-btn-group" }, providers.map((p) =>
               el("button", { "data-focusable": true, onClick: () => playWithPlayer(item, 1, 1, p.id) }, [p.name])
-            ))
+            )) : null
           ])
         ])
       ])
@@ -230,6 +230,7 @@ Xenon.views = Xenon.views || {};
       el("h2", { text: "Episodes" }),
       epGrid
     ]));
+    rootMain.scrollTop = 0;
     Xenon.focus.set(playBtn, false);
   }
 
@@ -302,9 +303,9 @@ Xenon.views = Xenon.views || {};
               onClick: () => openTrailerModal(detail.trailerKey)
             }, [el("i", { class: "fa-brands fa-youtube" }), "Trailer"]) : null,
             makeWatchlistBtn(t),
-            el("div", { class: "m3-btn-group" }, providers.map((p) =>
+            providers.length ? el("div", { class: "m3-btn-group" }, providers.map((p) =>
               el("button", { "data-focusable": true, onClick: () => playWithPlayer(t, resumeS, resumeE, p.id) }, [p.name])
-            ))
+            )) : null
           ])
         ])
       ])
@@ -313,15 +314,18 @@ Xenon.views = Xenon.views || {};
 
     if (t.mediaType === "tv" && detail.seasons.length > 0) {
       let activeSeason = detail.seasons.some((s) => s.number === resumeS) ? resumeS : detail.seasons[0].number;
+      let seasonToken = 0;
       const seasonBar = el("div", { class: "chip-bar" });
       const epList = el("div", { class: "episode-list" });
 
       async function loadSeason(num) {
+        const myToken = ++seasonToken;
         activeSeason = num;
         seasonBar.querySelectorAll(".m3-chip").forEach((c) => c.classList.toggle("active", Number(c.dataset.season) === num));
         clear(epList);
         epList.appendChild(el("div", { class: "spinner" }));
         const eps = await Xenon.hub.tmdb.getSeason(t.id, num);
+        if (myToken !== seasonToken || !epList.isConnected) return;
         clear(epList);
         eps.forEach((ep, idx) => {
           const nextEp = eps[idx + 1]
@@ -471,18 +475,22 @@ Xenon.views = Xenon.views || {};
     const contentHost = el("div");
     const genreBar = el("div", { class: "chip-bar" });
     const sortBar = el("div", { class: "m3-btn-group" });
+    let browseToken = 0;
 
     async function loadContent() {
+      const myToken = ++browseToken;
       clear(contentHost);
       contentHost.appendChild(el("div", { class: "state-panel", style: { minHeight: "40vh" } }, [el("div", { class: "spinner" })]));
       if (selectedGenre === 0 && sortBy === "popularity.desc") {
         const rows = await Xenon.hub.tmdb.getBrowseRows(type);
+        if (myToken !== browseToken || !contentHost.isConnected) return;
         clear(contentHost);
         const stack = el("div", { class: "rows-stack" });
         rows.forEach((r) => stack.appendChild(renderRow(r.label, r.items, (i) => showDetail(i))));
         contentHost.appendChild(stack);
       } else {
         const items = await Xenon.hub.tmdb.discover(type, selectedGenre, sortBy);
+        if (myToken !== browseToken || !contentHost.isConnected) return;
         clear(contentHost);
         const grid = el("div", { class: "poster-grid", style: { padding: "0.8rem 3.2rem 2rem" } });
         items.forEach((i) => grid.appendChild(renderPosterCard(i, () => showDetail(i))));
@@ -548,8 +556,11 @@ Xenon.views = Xenon.views || {};
 
     async function runSearch() {
       const q = input.value.trim();
-      if (!q) return;
       clear(grid);
+      if (!q) {
+        items.forEach((i) => grid.appendChild(renderPosterCard(i, () => showAnimeDetail(i))));
+        return;
+      }
       grid.appendChild(el("div", { class: "spinner" }));
       const found = await Xenon.hub.anilist.search(q);
       clear(grid);
@@ -586,12 +597,16 @@ Xenon.views = Xenon.views || {};
     const input = el("input", { class: "m3-input", type: "text", "data-focusable": true, placeholder: "Search movies and series" });
     const grid = el("div", { class: "poster-grid" });
 
+    let searchToken = 0;
+
     async function runSearch() {
+      const myToken = ++searchToken;
       const q = input.value.trim();
       if (!q) { clear(grid); return; }
       clear(grid);
       grid.appendChild(el("div", { class: "spinner" }));
       const items = await Xenon.hub.tmdb.search(q, typeFilter);
+      if (myToken !== searchToken || !grid.isConnected) return;
       clear(grid);
       if (!items.length) {
         grid.appendChild(el("p", { style: { color: "var(--md-sys-color-on-surface-variant)" }, text: "No results found." }));
@@ -688,7 +703,16 @@ Xenon.views = Xenon.views || {};
   }
 
   Xenon.views.hub = {
-    mount(container) {
+    saveReturnState() {
+      try {
+        sessionStorage.setItem("xenon_hub_return", JSON.stringify({
+          tab: activeTab,
+          detail: navStack.length ? navStack[navStack.length - 1].item : null
+        }));
+      } catch (_) {}
+    },
+
+    mount(container, params) {
       const { el } = Xenon.dom;
       const settings = Xenon.storage.getSettings();
       rootMain = el("main", { class: "hub-main" });
@@ -708,7 +732,24 @@ Xenon.views = Xenon.views || {};
       ]);
 
       container.appendChild(el("div", { class: "hub-shell" }, [railEl, rootMain]));
-      showHome();
+
+      const restore = params && params.restore;
+      if (restore && restore.detail) {
+        setRailActive(restore.tab || "home");
+        showDetail(restore.detail);
+      } else if (restore && restore.tab === "movies") {
+        showBrowse("movie");
+      } else if (restore && restore.tab === "tv") {
+        showBrowse("tv");
+      } else if (restore && restore.tab === "anime") {
+        showAnime();
+      } else if (restore && restore.tab === "search") {
+        showSearch();
+      } else if (restore && restore.tab === "watchlist") {
+        showWatchlist();
+      } else {
+        showHome();
+      }
     },
 
     unmount() {

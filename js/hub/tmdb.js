@@ -42,17 +42,27 @@ Xenon.hub = Xenon.hub || {};
     return key.length > 60 && key.includes(".");
   }
 
+  const CACHE_TTL_MS = 5 * 60 * 1000;
+  const cache = new Map();
+
   async function rawGet(path, params = {}) {
     const key = getKey();
     if (!key) return null;
     const qs = new URLSearchParams({ language: "en-US", ...params });
+    const cacheKey = `${path}?${qs.toString()}`;
+    const hit = cache.get(cacheKey);
+    if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.data;
+
     const headers = { Accept: "application/json" };
     if (isBearerToken(key)) headers.Authorization = `Bearer ${key}`;
     else qs.set("api_key", key);
     try {
       const res = await fetch(`${BASE}${path}?${qs.toString()}`, { headers });
       if (!res.ok) return null;
-      return await res.json();
+      const data = await res.json();
+      if (cache.size > 120) cache.clear();
+      cache.set(cacheKey, { at: Date.now(), data });
+      return data;
     } catch (_) {
       return null;
     }

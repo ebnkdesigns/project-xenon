@@ -179,6 +179,54 @@ Xenon.hub = Xenon.hub || {};
         ? preferredProviderId
         : (orderedProviders[0] && orderedProviders[0].id);
 
+      // Inside the native Tizen .tpk, open the player URL directly in the top-level WebView.
+      // Cross-origin iframes block synthesized cursor clicks and lag heavily on TV GPUs.
+      if (window.xenonBridge && typeof window.xenonBridge.postMessage === "function") {
+        const players = orderedProviders
+          .map((p) => ({ name: p.name, url: p.buildUrl(activeMedia) }))
+          .filter((p) => Boolean(p.url));
+        if (!players.length) {
+          this.close();
+          Xenon.toast.show("No compatible player URL found", "error", 2800);
+          return;
+        }
+        const startIdx = Math.max(0, orderedProviders.findIndex((p) => p.id === startProvider));
+        const chosen = players[Math.min(startIdx, players.length - 1)];
+
+        if (Xenon.views && Xenon.views.hub && typeof Xenon.views.hub.saveReturnState === "function") {
+          Xenon.views.hub.saveReturnState();
+        }
+        Xenon.storage.saveHubProgress({
+          id: activeMedia.id,
+          tmdbId: activeMedia.tmdbId,
+          anilistId: activeMedia.anilistId,
+          mediaType: activeMedia.mediaType,
+          title: activeMedia.title,
+          poster: activeMedia.poster,
+          backdrop: activeMedia.backdrop,
+          year: activeMedia.year,
+          season: activeMedia.season || 1,
+          episode: activeMedia.episode || 1,
+          progress: activeMedia.progress || 0,
+          duration: 0,
+          lastProvider: startProvider
+        });
+
+        this.close();
+        try {
+          window.xenonBridge.postMessage(JSON.stringify({
+            action: "openPlayer",
+            url: chosen.url,
+            players,
+            playerIdx: Math.min(startIdx, players.length - 1),
+            hintSec: Number.isFinite(Number(settings.portalHintSec)) ? Number(settings.portalHintSec) : 10
+          }));
+        } catch (_) {
+          Xenon.toast.show("Could not launch player", "error", 2600);
+        }
+        return;
+      }
+
       const displayTitle = media.mediaType === "tv" || media.mediaType === "anime"
         ? `${media.title} · ${media.mediaType === "tv" ? `S${media.season || 1} E${media.episode || 1}` : `Ep ${media.episode || 1}`}`
         : media.title;

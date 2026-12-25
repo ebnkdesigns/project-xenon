@@ -2,6 +2,12 @@ name: Build Tizen TPK
 
 on:
   workflow_dispatch:
+    inputs:
+      prerelease:
+        description: "Publish release as beta / pre-release (default: true)"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write
@@ -51,7 +57,7 @@ jobs:
           cp -r css js assets shared/res/web/
           cp assets/icon.png shared/res/xenon.png
 
-      - name: Restore & build unsigned .tpk (Tizen 10+, Tizen 8-9, and Tizen 5.5-7.0)
+      - name: Restore & build unsigned .tpk (Tizen 10+, Tizen 8-9, and Tizen 5.5-7)
         run: |
           mkdir -p out-tpk
           echo "=== Building Tizen 10+ (net8.0-tizen) ==="
@@ -64,13 +70,13 @@ jobs:
           dotnet restore Xenon.csproj -p:TargetFramework=net6.0-tizen8.0
           dotnet build Xenon.csproj -c Release --no-restore -p:TargetFramework=net6.0-tizen8.0 -p:Version="$APP_VERSION"
           TPK_8="$(find bin/Release/net6.0-tizen8.0 -name '*.tpk' | head -n 1)"
-          cp "$TPK_8" "out-tpk/com.projectxenon.tv-${APP_VERSION}-tizen8.tpk"
+          cp "$TPK_8" "out-tpk/com.projectxenon.tv-${APP_VERSION}-tizen8-9.tpk"
 
-          echo "=== Building Tizen 5.5-7.0 (tizen60 / ElmSharp + Tizen.WebView) ==="
+          echo "=== Building Tizen 5.5-7 (tizen60 / ElmSharp + Tizen.WebView) ==="
           dotnet restore Xenon.Legacy.csproj
           dotnet build Xenon.Legacy.csproj -c Release --no-restore -p:Version="$APP_VERSION"
           TPK_55="$(find bin/Release/tizen60 -name '*.tpk' | head -n 1)"
-          cp "$TPK_55" "out-tpk/com.projectxenon.tv-${APP_VERSION}-tizen55.tpk"
+          cp "$TPK_55" "out-tpk/com.projectxenon.tv-${APP_VERSION}-tizen5.5-7.tpk"
           ls -lh out-tpk
 
       - name: Upload .tpk artifacts
@@ -82,6 +88,7 @@ jobs:
       - name: Publish GitHub Release with changelog
         env:
           GH_TOKEN: ${{ github.token }}
+          IS_PRERELEASE: ${{ github.event.inputs.prerelease }}
         run: |
           TAG="v${APP_VERSION}"
           PREV_TAG="$(git tag --sort=-creatordate | head -n 1)"
@@ -97,7 +104,14 @@ jobs:
               echo ""
             fi
           } > release_notes.md
+          PRE_FLAG="--prerelease"
+          TITLE="Xenon $TAG (Beta)"
+          if [ "$IS_PRERELEASE" = "false" ]; then
+            PRE_FLAG=""
+            TITLE="Xenon $TAG"
+          fi
           gh release create "$TAG" out-tpk/*.tpk \
-            --title "Xenon $TAG" \
+            $PRE_FLAG \
+            --title "$TITLE" \
             --notes-file release_notes.md \
             --target "${{ github.sha }}"

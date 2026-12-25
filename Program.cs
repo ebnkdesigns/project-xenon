@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
 using Tizen.Applications;
@@ -7,6 +8,12 @@ using Tizen.NUI.BaseComponents;
 
 namespace ProjectXenon
 {
+    public class PlayerEntry
+    {
+        public string name { get; set; }
+        public string url { get; set; }
+    }
+
     public class BridgeMessage
     {
         public string action { get; set; }
@@ -14,6 +21,8 @@ namespace ProjectXenon
         public float zoom { get; set; } = 1.0f;
         public int hintSec { get; set; } = 10;
         public string cursorMode { get; set; } = "off"; // "off" | "on" | "outside-tv"
+        public List<PlayerEntry> players { get; set; }
+        public int playerIdx { get; set; }
     }
 
     public class Program : NUIApplication
@@ -32,6 +41,10 @@ namespace ProjectXenon
         private const int BaseMaxCursorStep = 16;
 
         private bool _isExternalSite;
+        private bool _isPlayerMode;
+        private bool _pendingReturnToHub;
+        private List<PlayerEntry> _playerEntries = new List<PlayerEntry>();
+        private int _playerIdx;
         private bool _cursorEnabled;
         private float _activeZoom = 1.0f;
         private int _hintSec = 10;
@@ -169,6 +182,10 @@ namespace ProjectXenon
         private void GoHome()
         {
             _isExternalSite = false;
+            _isPlayerMode = false;
+            _pendingReturnToHub = false;
+            _playerEntries.Clear();
+            _playerIdx = 0;
             _activeZoom = 1.0f;
             _activeCursorMode = "off";
             SetCursorEnabled(false, showToast: false);
@@ -177,11 +194,61 @@ namespace ProjectXenon
             FocusWebView();
         }
 
+        private void ReturnToHub()
+        {
+            _isExternalSite = false;
+            _isPlayerMode = false;
+            _pendingReturnToHub = true;
+            _playerEntries.Clear();
+            _playerIdx = 0;
+            _activeZoom = 1.0f;
+            _activeCursorMode = "off";
+            SetCursorEnabled(false, showToast: false);
+            _webView.PageZoomFactor = 1.0f;
+            _webView.LoadUrl(_homeUrl);
+            FocusWebView();
+        }
+
+        private void OpenPlayer(string url, List<PlayerEntry> players, int playerIdx, int hintSec)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return;
+
+            _isExternalSite = true;
+            _isPlayerMode = true;
+            _pendingReturnToHub = false;
+            _playerEntries = players ?? new List<PlayerEntry>();
+            _playerIdx = _playerEntries.Count > 0 ? Math.Max(0, Math.Min(_playerEntries.Count - 1, playerIdx)) : 0;
+            _activeZoom = 1.0f;
+            _hintSec = Math.Max(0, Math.Min(30, hintSec));
+            _activeCursorMode = "on";
+            _cursorX = _screenW / 2;
+            _cursorY = _screenH / 2;
+
+            _webView.PageZoomFactor = 1.0f;
+            _webView.LoadUrl(url);
+            FocusWebView();
+            SetCursorEnabled(true, showToast: false);
+        }
+
+        private void SwitchNextPlayer()
+        {
+            if (!_isPlayerMode || _playerEntries.Count < 2) return;
+            _playerIdx = (_playerIdx + 1) % _playerEntries.Count;
+            var next = _playerEntries[_playerIdx];
+            if (next == null || string.IsNullOrWhiteSpace(next.url)) return;
+            _webView.LoadUrl(next.url);
+            FocusWebView();
+            ShowToast(string.IsNullOrWhiteSpace(next.name) ? "Next player" : next.name);
+        }
+
         private void OpenExternalSite(string url, float zoom, int hintSec, string cursorMode)
         {
             if (string.IsNullOrWhiteSpace(url)) return;
 
             _isExternalSite = true;
+            _isPlayerMode = false;
+            _pendingReturnToHub = false;
+            _playerEntries.Clear();
             _activeZoom = zoom > 0.2f ? zoom : 1.0f;
             _hintSec = Math.Max(0, Math.Min(30, hintSec));
             _activeCursorMode = string.IsNullOrWhiteSpace(cursorMode) ? "off" : cursorMode;
@@ -206,6 +273,9 @@ namespace ProjectXenon
                 {
                     case "openSite":
                         OpenExternalSite(msg.url, msg.zoom, msg.hintSec, msg.cursorMode);
+                        break;
+                    case "openPlayer":
+                        OpenPlayer(msg.url, msg.players, msg.playerIdx, msg.hintSec);
                         break;
                     case "goHome":
                         GoHome();
@@ -238,6 +308,11 @@ namespace ProjectXenon
             if (!_isExternalSite)
             {
                 _webView.PageZoomFactor = 1.0f;
+                if (_pendingReturnToHub)
+                {
+                    _pendingReturnToHub = false;
+                    _webView.EvaluateJavaScript("window.Xenon && window.Xenon.app && typeof window.Xenon.app.restoreHub === 'function' && window.Xenon.app.restoreHub();");
+                }
                 _webView.EvaluateJavaScript("window.innerWidth + 'x' + window.innerHeight + '@' + window.devicePixelRatio", (info) =>
                 {
                     Tizen.Log.Info(LogTag, $"Viewport: {info}");
@@ -420,6 +495,11 @@ namespace ProjectXenon
             if (seconds <= 0) return;
             var ms = seconds * 1000;
             var invScale = (1.0 / Math.Max(0.25, _activeZoom)).ToString("0.###", CultureInfo.InvariantCulture);
+            var itemsJs = _isPlayerMode
+                ? (_playerEntries.Count > 1
+                    ? "[['#ef4444','Refresh'],['#22c55e','Toggle cursor'],['#eab308','Next player'],['#3b82f6','Xenon+']]"
+                    : "[['#ef4444','Refresh'],['#22c55e','Toggle cursor'],['#3b82f6','Xenon+']]")
+                : "[['#ef4444','Refresh'],['#22c55e','Toggle cursor'],['#3b82f6','Launcher']]";
             _webView.EvaluateJavaScript($@"
                 (function() {{
                     var old = document.getElementById('xenon-native-hint');
@@ -427,7 +507,7 @@ namespace ProjectXenon
                     var bar = document.createElement('div');
                     bar.id = 'xenon-native-hint';
                     bar.style.cssText = 'position:fixed;bottom:3.5vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;display:flex;align-items:center;gap:1.1em;padding:0.65em 1.35em;border-radius:999px;background:rgba(15,23,30,0.92);border:1px solid rgba(255,255,255,0.16);color:#f2f5f7;font-family:system-ui,sans-serif;font-size:2vh;font-weight:600;z-index:2147483647;pointer-events:none;transition:opacity 250ms ease;';
-                    var items = [['#ef4444','Refresh'],['#22c55e','Toggle cursor'],['#3b82f6','Launcher']];
+                    var items = {itemsJs};
                     items.forEach(function(it) {{
                         var s = document.createElement('span');
                         s.style.cssText = 'display:inline-flex;align-items:center;gap:0.45em;white-space:nowrap;';
@@ -518,9 +598,20 @@ namespace ProjectXenon
             {
                 if (action == "red") { _webView.ReloadWithoutCache(); ShowToast("Refreshed"); return true; }
                 if (action == "green") { SetCursorEnabled(!_cursorEnabled, showToast: true); return true; }
-                if (action == "blue") { GoHome(); return true; }
+                if (action == "yellow" && _isPlayerMode && _playerEntries.Count > 1) { SwitchNextPlayer(); return true; }
+                if (action == "blue")
+                {
+                    if (_isPlayerMode) ReturnToHub();
+                    else GoHome();
+                    return true;
+                }
                 if (action == "back")
                 {
+                    if (_isPlayerMode)
+                    {
+                        ReturnToHub();
+                        return true;
+                    }
                     // Back navigates history or returns home without disabling the cursor.
                     if (_webView.CanGoBack()) _webView.GoBack();
                     else GoHome();

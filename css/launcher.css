@@ -87,9 +87,10 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   justify-content: space-between;
   padding: 2rem 2.2rem;
-  border: none;
+  border: 0.14rem solid transparent;
   border-radius: 1.7rem;
   text-align: left;
   overflow: hidden;
@@ -157,14 +158,16 @@
 .m3-tile:hover,
 .m3-tile.is-focused {
   transform: scale(1.014);
-  outline: 0.16rem solid var(--tile-ring);
-  outline-offset: 0.08rem;
+  border-color: var(--tile-ring, rgba(255, 255, 255, 0.72));
+  outline: none !important;
   z-index: 6;
 }
 
 .tile-top {
   position: relative;
   z-index: 2;
+  width: 100%;
+  align-self: stretch;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -226,7 +229,14 @@
   align-items: center;
   justify-content: center;
   font-size: 1.08rem;
+  line-height: 1;
+  flex-shrink: 0;
   opacity: 0.72;
+}
+
+.tile-arrow i {
+  display: block;
+  line-height: 1;
 }
 
 .m3-tile:hover .tile-arrow,
@@ -238,6 +248,8 @@
 .tile-text {
   position: relative;
   z-index: 2;
+  width: 100%;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: 0.42rem;
@@ -311,6 +323,7 @@
 }
 
 .settings-header {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -319,8 +332,10 @@
 
 .settings-header-left {
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 1rem;
+  min-width: 0;
 }
 
 .settings-header h1 {
@@ -389,7 +404,7 @@
 }
 
 .m3-input:focus {
-  border-color: var(--md-sys-color-primary);
+  border-color: rgba(255, 255, 255, 0.62);
 }
 
 .priority-list {

@@ -35,7 +35,7 @@ window.Xenon = window.Xenon || {};
     current.classList.add("is-focused");
     if (scroll && typeof el.scrollIntoView === "function") {
       try {
-        el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+        el.scrollIntoView({ behavior: "auto", block: "nearest", inline: "nearest" });
       } catch (_) {
         el.scrollIntoView(false);
       }

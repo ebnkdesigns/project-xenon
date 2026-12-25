@@ -106,6 +106,17 @@ window.Xenon = window.Xenon || {};
 
   Xenon.app = {
     navigate,
+    restoreHub() {
+      let restore = null;
+      try {
+        const raw = sessionStorage.getItem("xenon_hub_return");
+        if (raw) {
+          sessionStorage.removeItem("xenon_hub_return");
+          restore = JSON.parse(raw);
+        }
+      } catch (_) {}
+      navigate("hub", restore ? { restore } : {});
+    },
     handleNativeAction: (action) => dispatchAction(action, "native", null),
     getActiveView: () => activeName
   };
