@@ -127,7 +127,8 @@ window.Xenon = window.Xenon || {};
     const resolvedIconUrl = data.iconUrl ? resolveUrl(String(data.iconUrl), sourceUrl) : "";
     const seedColor = normalizeColor(data.color || (data.theme && data.theme.color) || "");
     const rawTheme = data.theme && typeof data.theme === "object" ? data.theme : null;
-    const theme = seedColor ? deriveThemeFromColor(seedColor, rawTheme) : rawTheme;
+    // When a single brand color is provided, derive the full Material 3 tonal palette cleanly.
+    const theme = seedColor ? deriveThemeFromColor(seedColor) : rawTheme;
     return {
       id: String(data.id),
       name: String(data.name),
@@ -205,28 +206,43 @@ window.Xenon = window.Xenon || {};
     writeList(key, list);
   }
 
-  function saveBundleRecord(record) {
+  function saveBundleRecord(record, options = {}) {
     const list = readList(KEY_BUNDLES);
     const idx = list.findIndex((b) => b.id === record.id || b.url === record.url);
+    const replaceSelection = Boolean(options.replaceSelection);
     if (idx >= 0) {
       const prev = list[idx];
+      const nextAddonIds = replaceSelection
+        ? Array.from(new Set(record.addonIds || []))
+        : Array.from(new Set([...(prev.addonIds || []), ...(record.addonIds || [])]));
+      const nextPluginIds = replaceSelection
+        ? Array.from(new Set(record.pluginIds || []))
+        : Array.from(new Set([...(prev.pluginIds || []), ...(record.pluginIds || [])]));
       list[idx] = {
         ...prev,
         ...record,
-        name: record.customName ? prev.name : (record.name || prev.name),
-        addonIds: Array.from(new Set([...(prev.addonIds || []), ...(record.addonIds || [])])),
-        pluginIds: Array.from(new Set([...(prev.pluginIds || []), ...(record.pluginIds || [])])),
+        name: prev.customName ? prev.name : (record.name || prev.name),
+        addonIds: nextAddonIds,
+        pluginIds: nextPluginIds,
+        knownAddonIds: Array.from(new Set(record.knownAddonIds || prev.knownAddonIds || nextAddonIds)),
+        knownPluginIds: Array.from(new Set(record.knownPluginIds || prev.knownPluginIds || nextPluginIds)),
+        pendingNewIds: record.pendingNewIds !== undefined ? record.pendingNewIds : (prev.pendingNewIds || []),
         updatedAt: new Date().toISOString()
       };
     } else {
+      const addonIds = Array.from(new Set(record.addonIds || []));
+      const pluginIds = Array.from(new Set(record.pluginIds || []));
       list.push({
         id: record.id,
         name: record.name,
         url: record.url,
         version: record.version || "",
         description: record.description || "",
-        addonIds: Array.from(new Set(record.addonIds || [])),
-        pluginIds: Array.from(new Set(record.pluginIds || [])),
+        addonIds,
+        pluginIds,
+        knownAddonIds: Array.from(new Set(record.knownAddonIds || addonIds)),
+        knownPluginIds: Array.from(new Set(record.knownPluginIds || pluginIds)),
+        pendingNewIds: Array.isArray(record.pendingNewIds) ? record.pendingNewIds : [],
         updatedAt: new Date().toISOString()
       });
     }
@@ -369,8 +385,9 @@ window.Xenon = window.Xenon || {};
       };
     },
 
-    async installSelectedFromBundle(selectedAddons, selectedPlugins, bundleMeta = null) {
+    async installSelectedFromBundle(selectedAddons, selectedPlugins, bundleMeta = null, options = {}) {
       const bundleId = bundleMeta ? String(bundleMeta.id || bundleMeta.url || "") : "";
+      const replaceSelection = Boolean(options.replaceSelection);
       const installedAddonIds = [];
       const installedPluginIds = [];
 
@@ -387,7 +404,7 @@ window.Xenon = window.Xenon || {};
       }
 
       const settings = Xenon.storage.getSettings();
-      const order = Array.isArray(settings.playerPriority) ? [...settings.playerPriority] : [];
+      let order = Array.isArray(settings.playerPriority) ? [...settings.playerPriority] : [];
       for (const entry of selectedPlugins || []) {
         const res = await fetch(withCacheBust(entry.resolvedUrl), {
           cache: "no-store",
@@ -400,6 +417,25 @@ window.Xenon = window.Xenon || {};
         if (!order.includes(plugin.id)) order.push(plugin.id);
         installedPluginIds.push(plugin.id);
       }
+
+      // If saving from "Manage items", remove items from this bundle that were unchecked.
+      if (replaceSelection && bundleId) {
+        const prev = readList(KEY_BUNDLES).find((b) => b.id === bundleId);
+        if (prev) {
+          const keepA = new Set(installedAddonIds);
+          const keepP = new Set(installedPluginIds);
+          const removedA = new Set((prev.addonIds || []).filter((id) => !keepA.has(id)));
+          const removedP = new Set((prev.pluginIds || []).filter((id) => !keepP.has(id)));
+          if (removedA.size) {
+            writeList(KEY_ADDONS, readList(KEY_ADDONS).filter((a) => !removedA.has(a.id)));
+          }
+          if (removedP.size) {
+            writeList(KEY_PLUGINS, readList(KEY_PLUGINS).filter((p) => !removedP.has(p.id)));
+            order = order.filter((pid) => !removedP.has(pid));
+          }
+        }
+      }
+
       Xenon.storage.saveSettings({ playerPriority: order });
 
       if (bundleMeta && bundleMeta.url) {
@@ -410,8 +446,11 @@ window.Xenon = window.Xenon || {};
           version: bundleMeta.version,
           description: bundleMeta.description,
           addonIds: installedAddonIds,
-          pluginIds: installedPluginIds
-        });
+          pluginIds: installedPluginIds,
+          knownAddonIds: bundleMeta.knownAddonIds,
+          knownPluginIds: bundleMeta.knownPluginIds,
+          pendingNewIds: bundleMeta.pendingNewIds !== undefined ? bundleMeta.pendingNewIds : []
+        }, { replaceSelection });
       }
 
       return {
@@ -425,8 +464,20 @@ window.Xenon = window.Xenon || {};
       if (!record) throw new Error("Bundle not found.");
       const bundle = await this.fetchBundle(record.url);
 
+      // Keep enabled/disabled states for already-installed items; NEVER auto-add new or unchecked sources.
       const trackedAddons = new Set(record.addonIds || []);
       const trackedPlugins = new Set(record.pluginIds || []);
+      const prevKnownA = new Set(record.knownAddonIds || record.addonIds || []);
+      const prevKnownP = new Set(record.knownPluginIds || record.pluginIds || []);
+
+      const newAddons = bundle.addons.filter((a) => !prevKnownA.has(a.id) && !trackedAddons.has(a.id));
+      const newPlugins = bundle.plugins.filter((p) => !prevKnownP.has(p.id) && !trackedPlugins.has(p.id));
+      const pendingNewIds = Array.from(new Set([
+        ...(record.pendingNewIds || []).filter((id) => !trackedAddons.has(id) && !trackedPlugins.has(id)),
+        ...newAddons.map((a) => a.id),
+        ...newPlugins.map((p) => p.id)
+      ]));
+
       const toUpdateAddons = bundle.addons.filter((a) => trackedAddons.has(a.id));
       const toUpdatePlugins = bundle.plugins.filter((p) => trackedPlugins.has(p.id));
 
@@ -435,10 +486,20 @@ window.Xenon = window.Xenon || {};
         name: record.customName ? record.name : bundle.name,
         url: record.url,
         version: bundle.version,
-        description: bundle.description
-      });
+        description: bundle.description,
+        knownAddonIds: bundle.addons.map((a) => a.id),
+        knownPluginIds: bundle.plugins.map((p) => p.id),
+        pendingNewIds
+      }, { replaceSelection: false });
 
-      return { ...stats, version: bundle.version, bundle };
+      return {
+        ...stats,
+        version: bundle.version,
+        bundle,
+        newAddons,
+        newPlugins,
+        pendingNewCount: pendingNewIds.length
+      };
     }
   };
 })();

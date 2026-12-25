@@ -70,7 +70,7 @@ Xenon.views = Xenon.views || {};
     modal.appendChild(cardEl);
   }
 
-  function openBundlePicker(bundle, onInstalled, preselectedAddons = null, preselectedPlugins = null) {
+  function openBundlePicker(bundle, onInstalled, preselectedAddons = null, preselectedPlugins = null, isManagingExisting = false) {
     const { el } = Xenon.dom;
 
     const pickedAddons = new Set(preselectedAddons || bundle.addons.map((a) => a.id));
@@ -135,8 +135,11 @@ Xenon.views = Xenon.views || {};
             name: bundle.name,
             url: bundle.url,
             version: bundle.version,
-            description: bundle.description
-          });
+            description: bundle.description,
+            knownAddonIds: bundle.addons.map((a) => a.id),
+            knownPluginIds: bundle.plugins.map((p) => p.id),
+            pendingNewIds: []
+          }, { replaceSelection: isManagingExisting });
           closeModal();
           Xenon.toast.show(`Saved ${stats.installedAddons} addon(s), ${stats.installedPlugins} plugin(s)`, "success", 2400);
           onInstalled();
@@ -206,7 +209,7 @@ Xenon.views = Xenon.views || {};
           const fetched = await Xenon.extensions.fetchBundle(urlInput.value);
           fetched.id = bundle.id;
           fetched.name = nameInput.value.trim() || fetched.name;
-          openBundlePicker(fetched, onUpdated, bundle.addonIds || [], bundle.pluginIds || []);
+          openBundlePicker(fetched, onUpdated, bundle.addonIds || [], bundle.pluginIds || [], true);
         } catch (err) {
           manageBtn.disabled = false;
           Xenon.toast.show(err.message || "Failed to load bundle", "error", 3200);
@@ -313,6 +316,7 @@ Xenon.views = Xenon.views || {};
           bundles.forEach((b) => {
             const countA = (b.addonIds || []).length;
             const countP = (b.pluginIds || []).length;
+            const newCount = Array.isArray(b.pendingNewIds) ? b.pendingNewIds.length : 0;
             const updateBtn = el("button", {
               class: "m3-btn m3-btn-tonal m3-btn-sm",
               "data-focusable": true,
@@ -321,7 +325,19 @@ Xenon.views = Xenon.views || {};
                 updateBtn.disabled = true;
                 try {
                   const res = await Xenon.extensions.updateBundle(b.id);
-                  Xenon.toast.show(`Updated ${b.name}: ${res.installedAddons} addon(s), ${res.installedPlugins} plugin(s)`, "success", 2400);
+                  if (res.pendingNewCount > 0) {
+                    Xenon.toast.show(
+                      `Updated ${b.name}. ${res.pendingNewCount} new source(s) available — edit bundle to enable.`,
+                      "warning",
+                      4800
+                    );
+                  } else {
+                    Xenon.toast.show(
+                      `Updated ${b.name}: ${res.installedAddons} addon(s), ${res.installedPlugins} plugin(s)`,
+                      "success",
+                      2400
+                    );
+                  }
                   renderLists();
                 } catch (err) {
                   updateBtn.disabled = false;
@@ -332,7 +348,10 @@ Xenon.views = Xenon.views || {};
 
             bundlesList.appendChild(el("div", { class: "settings-row" }, [
               el("div", { class: "settings-row-text", style: { minWidth: "0", flex: "1" } }, [
-                el("strong", { text: b.version ? `${b.name} · v${b.version}` : b.name }),
+                el("div", { style: { display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" } }, [
+                  el("strong", { text: b.version ? `${b.name} · v${b.version}` : b.name }),
+                  newCount > 0 ? el("span", { class: "ext-tag tag-freemium", text: `${newCount} new` }) : null
+                ]),
                 el("span", { text: `${countA} addon(s) · ${countP} plugin(s)` }),
                 el("span", { style: { fontSize: "0.76rem", opacity: "0.75", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, text: b.url })
               ]),

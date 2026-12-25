@@ -5,16 +5,19 @@ Xenon.views = Xenon.views || {};
 (function () {
   let clockTimer = null;
 
-  const CAT_HEAD_SVG = `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.2 3.2c.6-.2 1.3.1 1.7.6L9.4 7h5.2l2.5-3.2c.4-.5 1.1-.8 1.7-.6.6.2 1 .8 1 1.4v7.9c0 4.4-3.5 7.9-7.8 7.9S4.2 16.9 4.2 12.5V4.6c0-.6.4-1.2 1-1.4zM9 12.4a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zm6 0a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zm-4.1 3.7c.6.6 1.6.6 2.2 0 .2-.2.6-.1.6.2 0 .9-.8 1.5-1.7 1.5s-1.7-.6-1.7-1.5c0-.3.4-.4.6-.2z"/></svg>`;
+  const CAT_HEAD_SVG = `<svg class="tile-icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.2 3.2c.6-.2 1.3.1 1.7.6L9.4 7h5.2l2.5-3.2c.4-.5 1.1-.8 1.7-.6.6.2 1 .8 1 1.4v7.9c0 4.4-3.5 7.9-7.8 7.9S4.2 16.9 4.2 12.5V4.6c0-.6.4-1.2 1-1.4zM9 12.4a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zm6 0a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zm-4.1 3.7c.6.6 1.6.6 2.2 0 .2-.2.6-.1.6.2 0 .9-.8 1.5-1.7 1.5s-1.7-.6-1.7-1.5c0-.3.4-.4.6-.2z"/></svg>`;
 
   function formatClock() {
     return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
 
   function applyAddonTheme(tileEl, addon) {
-    let theme = addon && addon.theme ? addon.theme : null;
+    let theme = null;
     if (addon && addon.color && Xenon.extensions && typeof Xenon.extensions.deriveThemeFromColor === "function") {
-      theme = Xenon.extensions.deriveThemeFromColor(addon.color, theme);
+      // Always derive clean M3 palette from single brand color (prevents stale saved themes overriding it).
+      theme = Xenon.extensions.deriveThemeFromColor(addon.color);
+    } else if (addon && addon.theme) {
+      theme = addon.theme;
     }
     if (!theme) return;
     if (theme.bg) tileEl.style.setProperty("--tile-bg", theme.bg);
