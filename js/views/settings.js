@@ -1,13 +1,23 @@
-/* Material 3 Expressive Settings — 2-column layout, includes auto-open on launch */
+/* Material 3 Expressive Settings — dynamic auto-open and player plugin order */
 window.Xenon = window.Xenon || {};
 Xenon.views = Xenon.views || {};
 
 (function () {
-  const PLAYER_LABELS = {
-    vidarium: "Vidarium",
-    vidy: "Vidy",
-    cinelite: "CineLite"
-  };
+  function getAutoLaunchOptions() {
+    const opts = [
+      { value: "none", label: "Off (show launcher)", icon: "fa-solid fa-house" },
+      { value: "hub", label: "Xenon+", icon: "fa-solid fa-clapperboard" }
+    ];
+    const addons = Xenon.extensions ? Xenon.extensions.getEnabledAddons() : [];
+    addons.forEach((a) => {
+      opts.push({
+        value: `addon:${a.id}`,
+        label: a.name,
+        icon: a.kind === "tv" ? "fa-solid fa-tv" : "fa-solid fa-globe"
+      });
+    });
+    return opts;
+  }
 
   function makeSwitch(checked, onChange) {
     const btn = Xenon.dom.el("button", {
@@ -24,15 +34,7 @@ Xenon.views = Xenon.views || {};
     return btn;
   }
 
-  const AUTO_LAUNCH_OPTIONS = [
-    { value: "none", label: "Off (show launcher)", icon: "fa-solid fa-house" },
-    { value: "hub", label: "Xenon+", icon: "fa-solid fa-clapperboard" },
-    { value: "catflix", label: "Catflix", icon: "fa-solid fa-paw" },
-    { value: "atlantic", label: "Atlantic", icon: "fa-solid fa-water" },
-    { value: "cuebox", label: "CueBox", icon: "fa-solid fa-cube" }
-  ];
-
-  function openAutoLaunchPopup(currentValue, triggerBtn, onSelect) {
+  function openAutoLaunchPopup(options, currentValue, triggerBtn, onSelect) {
     const { el, clear } = Xenon.dom;
     const modal = document.getElementById("modal-layer");
     clear(modal);
@@ -48,7 +50,7 @@ Xenon.views = Xenon.views || {};
 
     modal.onclick = (e) => { if (e.target === modal) close(); };
 
-    const list = el("div", { class: "m3-dialog-list" }, AUTO_LAUNCH_OPTIONS.map((opt) => {
+    const list = el("div", { class: "m3-dialog-list" }, options.map((opt) => {
       const isSelected = opt.value === currentValue;
       return el("button", {
         class: `m3-dialog-option ${isSelected ? "active" : ""}`,
@@ -66,20 +68,13 @@ Xenon.views = Xenon.views || {};
       ]);
     }));
 
-    const dialog = el("div", { class: "m3-dialog" }, [
+    modal.appendChild(el("div", { class: "m3-dialog" }, [
       el("div", { class: "m3-dialog-header" }, [
         el("h3", { text: "Auto-open on launch" }),
-        el("button", {
-          class: "m3-icon-btn",
-          "data-focusable": true,
-          "aria-label": "Close",
-          onClick: close
-        }, [el("i", { class: "fa-solid fa-xmark" })])
+        el("button", { class: "m3-icon-btn", "data-focusable": true, "aria-label": "Close", onClick: close }, [el("i", { class: "fa-solid fa-xmark" })])
       ]),
       list
-    ]);
-
-    modal.appendChild(dialog);
+    ]));
     const activeOpt = list.querySelector(".m3-dialog-option.active") || list.querySelector("[data-focusable]");
     if (activeOpt) Xenon.focus.set(activeOpt, false);
   }
@@ -88,6 +83,7 @@ Xenon.views = Xenon.views || {};
     mount(container) {
       const { el, clear } = Xenon.dom;
       const state = Xenon.storage.getSettings();
+      const autoOptions = getAutoLaunchOptions();
 
       const tmdbInput = el("input", {
         class: "m3-input",
@@ -97,15 +93,15 @@ Xenon.views = Xenon.views || {};
         value: state.tmdbApiKey
       });
 
-      let autoLaunchVal = state.autoLaunch || "none";
+      let autoLaunchVal = autoOptions.some((o) => o.value === state.autoLaunch) ? state.autoLaunch : "none";
       const autoLaunchLabel = el("span", {
-        text: (AUTO_LAUNCH_OPTIONS.find((o) => o.value === autoLaunchVal) || AUTO_LAUNCH_OPTIONS[0]).label
+        text: (autoOptions.find((o) => o.value === autoLaunchVal) || autoOptions[0]).label
       });
       const autoLaunchBtn = el("button", {
         class: "m3-btn m3-btn-tonal m3-btn-sm",
         "data-focusable": true,
         onClick: () => {
-          openAutoLaunchPopup(autoLaunchVal, autoLaunchBtn, (opt) => {
+          openAutoLaunchPopup(autoOptions, autoLaunchVal, autoLaunchBtn, (opt) => {
             autoLaunchVal = opt.value;
             autoLaunchLabel.textContent = opt.label;
           });
@@ -134,16 +130,33 @@ Xenon.views = Xenon.views || {};
 
       let anilistVal = state.anilistEnabled;
       let autoVal = state.autoFallback;
-      let priority = [...state.playerPriority];
+
+      // Build ordered plugin list from currently enabled player plugins
+      const enabledPlugins = Xenon.extensions ? Xenon.extensions.getEnabledPlugins() : [];
+      const pluginMap = Object.fromEntries(enabledPlugins.map((p) => [p.id, p]));
+      let priority = (state.playerPriority || []).filter((id) => pluginMap[id]);
+      enabledPlugins.forEach((p) => { if (!priority.includes(p.id)) priority.push(p.id); });
 
       const priorityBox = el("div", { class: "priority-list" });
       function renderPriority() {
         clear(priorityBox);
+        if (!priority.length) {
+          priorityBox.appendChild(el("div", { class: "priority-item" }, [
+            el("span", { style: { color: "var(--md-sys-color-on-surface-variant)", fontSize: "0.88rem" }, text: "No player plugins installed" }),
+            el("button", {
+              class: "m3-btn m3-btn-tonal m3-btn-sm",
+              "data-focusable": true,
+              onClick: () => Xenon.app.navigate("extensions")
+            }, [el("i", { class: "fa-solid fa-puzzle-piece" }), "Addons & Plugins"])
+          ]));
+          return;
+        }
         priority.forEach((id, idx) => {
+          const p = pluginMap[id];
           priorityBox.appendChild(el("div", { class: "priority-item" }, [
             el("div", { class: "priority-left" }, [
               el("span", { class: "priority-num", text: String(idx + 1) }),
-              el("span", { text: PLAYER_LABELS[id] || id })
+              el("span", { text: p ? p.name : id })
             ]),
             el("div", { class: "priority-btns" }, [
               el("button", {
@@ -198,11 +211,18 @@ Xenon.views = Xenon.views || {};
               }, [el("i", { class: "fa-solid fa-arrow-left" })]),
               el("h1", { text: "Settings" })
             ]),
-            el("button", {
-              class: "m3-btn m3-btn-filled",
-              "data-focusable": true,
-              onClick: save
-            }, [el("i", { class: "fa-solid fa-check" }), "Save"])
+            el("div", { style: { display: "flex", gap: "0.65rem" } }, [
+              el("button", {
+                class: "m3-btn m3-btn-tonal",
+                "data-focusable": true,
+                onClick: () => Xenon.app.navigate("extensions")
+              }, [el("i", { class: "fa-solid fa-puzzle-piece" }), "Addons & Plugins"]),
+              el("button", {
+                class: "m3-btn m3-btn-filled",
+                "data-focusable": true,
+                onClick: save
+              }, [el("i", { class: "fa-solid fa-check" }), "Save"])
+            ])
           ]),
 
           el("div", { class: "settings-columns" }, [

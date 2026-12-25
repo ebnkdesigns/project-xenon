@@ -33,18 +33,50 @@
 
 ## What's Inside
 
-- **Xenon** — Prime Video-inspired dark Material 3 Expressive launcher with a live clock, quick-launch bento grid, and optional startup auto-open.
+- **Launcher** — Clean dark Material 3 Expressive bento UI with a live clock, customizable tiles, and optional startup auto-open.
 - **Xenon+** — Aurora teal library powered by **TMDB** (plus optional **AniList** anime tab):
   - Trending, popular, top-rated, genre, and coming-soon carousels
   - Genre filter chips & sort controls (`Popular`, `Top rated`, `Newest`)
   - Live debounced search with `All / Movies / Series` filters
   - Official YouTube trailers, cast row, episode picker, watchlist, and continue watching
-  - Multi-player switcher & auto-fallback across **Vidarium**, **Vidy**, and **CineLite**
-- **Top-Level Web Portals** — Opens **Catflix** (`/tv`), **Atlantic** (`/tv`), and **CueBox** (`130%` native zoom) directly in a native `Tizen.NUI.BaseComponents.WebView` — no iframes.
-- **Native Remote Cursor** — Drawn directly over the `WebView` with D-pad movement, edge auto-scroll, and JavaScript hover/click injection:
-  - **CueBox:** Cursor enabled automatically by default
-  - **Catflix / Atlantic:** Automatically turns on when navigating outside `/tv/`, and off on `/tv/`
+  - Multi-player switcher & auto-fallback powered by user-installed **plugins**
+- **Addons & Plugins** — Xenon ships with **no built-in streaming sources or preset players**. You control everything by loading a `bundle.json` URL in **Addons & Plugins** and picking which items to install.
+- **Native Remote Cursor** — Drawn directly over the top-level `Tizen.NUI.BaseComponents.WebView` (no iframes) with D-pad movement, edge auto-scroll, and JavaScript hover/click injection.
 - **Fully Offline Assets** — Bundled **Font Awesome Free 6.7.2** webfonts and custom SVG brand marks.
+
+---
+
+## Addons & Plugins
+
+Open **Addons & Plugins** (puzzle icon on the launcher, **Xenon+** rail, or **Settings**) and paste a **`bundle.json`** URL. Only bundle JSON files are accepted; after loading a bundle, pick which **addons** and **plugins** to install.
+
+- **Addons** — TV-supporting sites and web pages shown as tiles on the launcher. Each addon controls its own URL, zoom factor, theme, icon, and cursor behavior (`off`, `on`, or `outside-tv` — automatically enabling the cursor when navigating outside `/tv/`).
+- **Plugins** — Video player definitions used inside **Xenon+** with configurable URL templates and auto-fallback ordering.
+
+### Where to Find Bundles
+
+You can use any compatible `bundle.json` you host or find online — including the community bundle at **[ebnkdesigns/xenon-extensions](https://github.com/ebnkdesigns/xenon-extensions)**:
+
+```text
+https://raw.githubusercontent.com/ebnkdesigns/xenon-extensions/main/bundle.json
+```
+
+Or create your own bundle JSON following this structure:
+
+```json
+{
+  "type": "bundle",
+  "id": "my.bundle",
+  "name": "My Bundle",
+  "version": "1.0.0",
+  "addons": [
+    { "id": "example-tv", "name": "Example TV", "kind": "tv", "url": "addons/example-tv.json" }
+  ],
+  "plugins": [
+    { "id": "example-player", "name": "Example Player", "url": "plugins/example-player.json" }
+  ]
+}
+```
 
 ---
 
@@ -66,10 +98,10 @@
 
 ### GitHub Actions (`.tpk`)
 
-Every compile via `.github/workflows/build-tpk.yml` automatically stamps the version to `1.0.<run_number>` in `tizen-manifest.xml`, `config.xml`, the .NET assembly version, and the artifact name (`ProjectXenon-tpk-v1.0.<run_number>`).
+Every compile via `.github/workflows/build-tpk.yml` automatically stamps the version to `1.0.<run_number>` in `tizen-manifest.xml`, `config.xml`, the .NET assembly version, and the artifact name (`ProjectXenon-tpk-v1.0.<run_number>`), and publishes a **GitHub Release** with a generated changelog.
 
 1. Open the **Actions** tab → **Build Tizen TPK** → **Run workflow** *(only compiles when triggered manually—pushes don't build a new `.tpk`)*.
-2. Download the **`ProjectXenon-tpk-v...`** artifact.
+2. Download the `.tpk` from **Releases** (or the workflow artifact).
 
 ### Sideload to a Samsung TV
 
@@ -85,7 +117,7 @@ Every compile via `.github/workflows/build-tpk.yml` automatically stamps the ver
 
 ## Local UI Preview
 
-Preview the launcher, **Xenon+**, and **Settings** in any browser without the Tizen SDK:
+Preview the launcher, **Xenon+**, **Addons & Plugins**, and **Settings** in any browser without the Tizen SDK:
 
 ```bash
 python3 -m http.server 8080
@@ -93,17 +125,13 @@ python3 -m http.server 8080
 
 Open `http://127.0.0.1:8080` and navigate with **Arrow keys**, **Enter**, **Esc**, and **`R` / `G` / `B`**.
 
-> *Native top-level `WebView` navigation, automatic `/tv/` cursor switching, injected clicks inside external sites, and native `130%` `PageZoomFactor` run inside the compiled `.tpk` on Tizen.*
+> *Native top-level `WebView` navigation, automatic `/tv/` cursor switching, injected clicks inside external sites, and native zoom run inside the compiled `.tpk` on Tizen.*
 
 ---
 
 ## Credits
 
-- **Catflix** — [catflix.mov/tv](https://catflix.mov/tv)
-- **Atlantic** — [atlantic.bz/tv](https://atlantic.bz/tv)
-- **CueBox** — [cuebox.tv](https://cuebox.tv/)
-- **Vidarium**, **Vidy**, and **CineLite** — embedded players used in **Xenon+**
-- **TMDB** & **AniList** — metadata and artwork
+- **TMDB** & **AniList** — metadata and artwork in **Xenon+**
 - **Font Awesome Free 6.7.2** — bundled icons
 
 ---

@@ -1,125 +1,90 @@
-/* Option 4 — Embed Player Adapters (Vidarium, Vidy, CineLite) */
+/* Xenon+ — Dynamic Player Plugin Adapters (loaded from user-installed Plugins) */
 window.Xenon = window.Xenon || {};
 Xenon.hub = Xenon.hub || {};
 
 (function () {
-  function hexAccent() {
-    return "11a8a4";
+  const ACCENT = "11a8a4";
+
+  function applyTemplate(tpl, media) {
+    return tpl
+      .replace(/\{tmdbId\}/g, encodeURIComponent(media.tmdbId || media.id || ""))
+      .replace(/\{anilistId\}/g, encodeURIComponent(media.anilistId || media.id || ""))
+      .replace(/\{season\}/g, encodeURIComponent(media.season || 1))
+      .replace(/\{episode\}/g, encodeURIComponent(media.episode || 1))
+      .replace(/\{color\}/g, ACCENT);
   }
 
-  const PROVIDERS = {
-    vidarium: {
-      id: "vidarium",
-      name: "Vidarium",
-      origins: ["https://vidarium.st", "https://www.vidarium.st"],
-      supportsAnime: true,
-      hasPostMessage: true,
-      allow: "autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write",
+  function makeAdapter(plugin) {
+    return {
+      id: plugin.id,
+      name: plugin.name,
+      origins: Array.isArray(plugin.origins) ? plugin.origins : [],
+      supportsAnime: Boolean(plugin.supportsAnime && plugin.anime),
+      hasPostMessage: plugin.protocol === "event-v1" || plugin.protocol === "json-v1",
+      protocol: plugin.protocol || "none",
+      allow: plugin.allow || "autoplay *; fullscreen *; encrypted-media; picture-in-picture",
 
       buildUrl(media) {
-        const s = media.season || 1;
-        const e = media.episode || 1;
-        const params = new URLSearchParams({
-          color: hexAccent(),
-          autoplay: "1",
-          autonext: "0"
-        });
-        if (media.progress > 10) params.set("t", String(Math.floor(media.progress)));
+        let tpl = plugin.movie;
+        if (media.mediaType === "anime" && plugin.anime) tpl = plugin.anime;
+        else if (media.mediaType === "tv" && plugin.tv) tpl = plugin.tv;
+        if (!tpl) return "";
 
-        if (media.mediaType === "anime") {
-          return `https://vidarium.st/embed/anime/${media.anilistId || media.id}/${e}?${params.toString()}`;
+        let url = applyTemplate(tpl, media);
+        if (plugin.progressParam && media.progress > 10) {
+          const sep = url.includes("?") ? "&" : "?";
+          url += `${sep}${encodeURIComponent(plugin.progressParam)}=${Math.floor(media.progress)}`;
         }
-        if (media.mediaType === "tv") {
-          return `https://vidarium.st/embed/tv/${media.tmdbId || media.id}/${s}/${e}?${params.toString()}`;
-        }
-        return `https://vidarium.st/embed/movie/${media.tmdbId || media.id}?${params.toString()}`;
-      },
-
-      parseEvent(data) {
-        if (!data || typeof data !== "object" || data.type !== "vidarium") return null;
-        if (data.event === "ready" || data.event === "play") return { type: "ready" };
-        if (data.event === "time") return { type: "time", currentTime: data.time, duration: data.duration };
-        if (data.event === "ended") return { type: "ended" };
-        if (data.event === "error") return { type: "error", message: data.message || "Vidarium error" };
-        return null;
-      }
-    },
-
-    vidy: {
-      id: "vidy",
-      name: "Vidy",
-      origins: ["https://www.vidy.st", "https://vidy.st"],
-      supportsAnime: true,
-      hasPostMessage: true,
-      allow: "encrypted-media; autoplay *; fullscreen *",
-
-      buildUrl(media) {
-        const s = media.season || 1;
-        const e = media.episode || 1;
-        const params = new URLSearchParams({
-          color: hexAccent(),
-          autoplay: "true",
-          nextEpisode: "false",
-          episodeSelector: "true",
-          autoplayNextEpisode: "false"
-        });
-        if (media.progress > 10) params.set("progress", String(Math.floor(media.progress)));
-
-        if (media.mediaType === "anime") {
-          return `https://www.vidy.st/anime/${media.anilistId || media.id}/${e}?${params.toString()}`;
-        }
-        if (media.mediaType === "tv") {
-          return `https://www.vidy.st/tv/${media.tmdbId || media.id}/${s}/${e}?${params.toString()}`;
-        }
-        return `https://www.vidy.st/movie/${media.tmdbId || media.id}?${params.toString()}`;
+        return url;
       },
 
       parseEvent(raw) {
-        let data = raw;
-        if (typeof raw === "string") {
-          try { data = JSON.parse(raw); } catch (_) { return null; }
+        if (plugin.protocol === "event-v1") {
+          if (!raw || typeof raw !== "object") return null;
+          if (raw.event === "ready" || raw.event === "play") return { type: "ready" };
+          if (raw.event === "time") return { type: "time", currentTime: raw.time, duration: raw.duration };
+          if (raw.event === "ended") return { type: "ended" };
+          if (raw.event === "error") return { type: "error", message: raw.message || "Player error" };
+          return null;
         }
-        if (!data || typeof data !== "object") return null;
-        if (data.event === "ready" || data.event === "play") return { type: "ready" };
-        if (data.event === "timeupdate") return { type: "time", currentTime: data.currentTime, duration: data.duration };
-        if (data.event === "ended") return { type: "ended" };
-        if (data.event === "error") return { type: "error", message: data.message || "Vidy error" };
-        if (data.type === "MEDIA_DATA") return { type: "ready" };
+        if (plugin.protocol === "json-v1") {
+          let data = raw;
+          if (typeof raw === "string") {
+            try { data = JSON.parse(raw); } catch (_) { return null; }
+          }
+          if (!data || typeof data !== "object") return null;
+          if (data.event === "ready" || data.event === "play") return { type: "ready" };
+          if (data.event === "timeupdate") return { type: "time", currentTime: data.currentTime, duration: data.duration };
+          if (data.event === "ended") return { type: "ended" };
+          if (data.event === "error") return { type: "error", message: data.message || "Player error" };
+          if (data.type === "MEDIA_DATA") return { type: "ready" };
+          return null;
+        }
         return null;
       }
-    },
+    };
+  }
 
-    cinelite: {
-      id: "cinelite",
-      name: "CineLite",
-      origins: ["https://embed.cinelite.st"],
-      supportsAnime: false,
-      hasPostMessage: false,
-      allow: "autoplay *; fullscreen *; encrypted-media; picture-in-picture",
-
-      buildUrl(media) {
-        const s = media.season || 1;
-        const e = media.episode || 1;
-        if (media.mediaType === "tv") {
-          return `https://embed.cinelite.st/tv/${media.tmdbId || media.id}/${s}/${e}`;
-        }
-        return `https://embed.cinelite.st/movie/${media.tmdbId || media.id}`;
-      },
-
-      parseEvent() {
-        return null;
-      }
-    }
-  };
+  function getAllAdapters() {
+    if (!Xenon.extensions) return [];
+    return Xenon.extensions.getEnabledPlugins().map(makeAdapter);
+  }
 
   Xenon.hub.providers = {
-    MAP: PROVIDERS,
-    get(id) { return PROVIDERS[id] || null; },
+    get(id) {
+      return getAllAdapters().find((p) => p.id === id) || null;
+    },
     getOrderedFor(media) {
-      const order = Xenon.storage.getSettings().playerPriority || ["vidarium", "vidy", "cinelite"];
-      return order
-        .map((id) => PROVIDERS[id])
-        .filter((p) => p && (media.mediaType !== "anime" || p.supportsAnime));
+      const adapters = getAllAdapters().filter((p) => !media || media.mediaType !== "anime" || p.supportsAnime);
+      const order = Xenon.storage.getSettings().playerPriority || [];
+      return adapters.sort((a, b) => {
+        const ia = order.indexOf(a.id);
+        const ib = order.indexOf(b.id);
+        if (ia === -1 && ib === -1) return 0;
+        if (ia === -1) return 1;
+        if (ib === -1) return -1;
+        return ia - ib;
+      });
     }
   };
 })();

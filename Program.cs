@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Text.Json;
 using Tizen.Applications;
 using Tizen.NUI;
@@ -13,6 +12,7 @@ namespace ProjectXenon
         public string url { get; set; }
         public float zoom { get; set; } = 1.0f;
         public int hintSec { get; set; } = 10;
+        public string cursorMode { get; set; } = "off"; // "off" | "on" | "outside-tv"
     }
 
     public class Program : NUIApplication
@@ -25,7 +25,7 @@ namespace ProjectXenon
         private bool _cursorEnabled;
         private float _activeZoom = 1.0f;
         private int _hintSec = 10;
-        private string _activeHost = "";
+        private string _activeCursorMode = "off";
 
         private int _cursorX = 960;
         private int _cursorY = 540;
@@ -64,7 +64,6 @@ namespace ProjectXenon
 
             window.Add(_webView);
 
-            // Crisp native cursor overlay (drawn above the WebView, works on EVERY top-level site)
             _cursorView = new View
             {
                 Size2D = new Size2D(28, 28),
@@ -84,43 +83,25 @@ namespace ProjectXenon
         private void GoHome()
         {
             _isExternalSite = false;
-            _activeHost = "";
             _activeZoom = 1.0f;
+            _activeCursorMode = "off";
             SetCursorEnabled(false, showToast: false);
             _webView.PageZoomFactor = 1.0f;
             _webView.LoadUrl(_homeUrl);
         }
 
-        private void OpenExternalSite(string url, float zoom, int hintSec)
+        private void OpenExternalSite(string url, float zoom, int hintSec, string cursorMode)
         {
             if (string.IsNullOrWhiteSpace(url)) return;
 
             _isExternalSite = true;
             _activeZoom = zoom > 0.2f ? zoom : 1.0f;
             _hintSec = Math.Max(0, Math.Min(30, hintSec));
-
-            try
-            {
-                var uri = new Uri(url);
-                _activeHost = uri.Host.ToLowerInvariant();
-            }
-            catch
-            {
-                _activeHost = "";
-            }
+            _activeCursorMode = string.IsNullOrWhiteSpace(cursorMode) ? "off" : cursorMode;
 
             _webView.PageZoomFactor = _activeZoom;
             _webView.LoadUrl(url);
-
-            // CueBox starts with cursor ON by default; Catflix/Atlantic auto-toggle based on /tv/
-            if (_activeHost.Contains("cuebox"))
-            {
-                SetCursorEnabled(true, showToast: false);
-            }
-            else
-            {
-                ApplyTvRouteCursorRule(url);
-            }
+            ApplyCursorRule(url);
         }
 
         private void OnBridgeMessage(string raw)
@@ -134,7 +115,7 @@ namespace ProjectXenon
                 switch (msg.action)
                 {
                     case "openSite":
-                        OpenExternalSite(msg.url, msg.zoom, msg.hintSec);
+                        OpenExternalSite(msg.url, msg.zoom, msg.hintSec, msg.cursorMode);
                         break;
                     case "goHome":
                         GoHome();
@@ -149,14 +130,14 @@ namespace ProjectXenon
             }
             catch
             {
-                // Ignore malformed bridge messages
+                // Ignore malformed messages
             }
         }
 
         private void OnUrlChanged(object sender, WebViewUrlChangedEventArgs e)
         {
             if (!_isExternalSite) return;
-            ApplyTvRouteCursorRule(_webView.Url);
+            ApplyCursorRule(_webView.Url);
         }
 
         private void OnPageLoadFinished(object sender, WebViewPageLoadEventArgs e)
@@ -167,23 +148,19 @@ namespace ProjectXenon
             if (!string.IsNullOrEmpty(url) && !url.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
             {
                 if (_activeZoom != 1.0f) _webView.PageZoomFactor = _activeZoom;
-                ApplyTvRouteCursorRule(url);
+                ApplyCursorRule(url);
                 InjectColorKeyPopup(_hintSec);
             }
         }
 
-        private void ApplyTvRouteCursorRule(string url)
+        private void ApplyCursorRule(string url)
         {
-            if (string.IsNullOrEmpty(url)) return;
-            var lower = url.ToLowerInvariant();
-
-            if (lower.Contains("cuebox.tv"))
+            if (_activeCursorMode == "on")
             {
                 SetCursorEnabled(true, showToast: false);
                 return;
             }
-
-            if (lower.Contains("catflix.mov") || lower.Contains("atlantic.bz"))
+            if (_activeCursorMode == "outside-tv" && !string.IsNullOrEmpty(url))
             {
                 bool onTvPath = false;
                 try
@@ -193,12 +170,12 @@ namespace ProjectXenon
                 }
                 catch
                 {
-                    onTvPath = lower.Contains("/tv");
+                    onTvPath = url.ToLowerInvariant().Contains("/tv");
                 }
-
-                // Automatically turn cursor ON when leaving /tv/, and OFF when on /tv/
                 SetCursorEnabled(!onTvPath, showToast: false);
+                return;
             }
+            SetCursorEnabled(false, showToast: false);
         }
 
         private void SetCursorEnabled(bool enabled, bool showToast)
@@ -229,11 +206,9 @@ namespace ProjectXenon
             _cursorY = Math.Max(8, Math.Min(ScreenH - 8, _cursorY + dy));
             _cursorView.Position2D = new Position2D(_cursorX - 14, _cursorY - 14);
 
-            // Auto-scroll page when cursor reaches top or bottom edge
             if (_cursorY >= ScreenH - 60 && dy > 0) _webView.ScrollBy(0, 140);
             if (_cursorY <= 60 && dy < 0) _webView.ScrollBy(0, -140);
 
-            // Dispatch live hover/mousemove inside top-level page (works on ANY site)
             var cssX = (int)Math.Round(_cursorX / _activeZoom);
             var cssY = (int)Math.Round(_cursorY / _activeZoom);
             _webView.EvaluateJavaScript($@"
@@ -326,36 +301,14 @@ namespace ProjectXenon
 
             if (_isExternalSite)
             {
-                if (isRed)
-                {
-                    _webView.ReloadWithoutCache();
-                    ShowToast("Refreshed");
-                    return;
-                }
-                if (isGreen)
-                {
-                    SetCursorEnabled(!_cursorEnabled, showToast: true);
-                    return;
-                }
-                if (isBlue)
-                {
-                    GoHome();
-                    return;
-                }
+                if (isRed) { _webView.ReloadWithoutCache(); ShowToast("Refreshed"); return; }
+                if (isGreen) { SetCursorEnabled(!_cursorEnabled, showToast: true); return; }
+                if (isBlue) { GoHome(); return; }
                 if (isBack)
                 {
-                    if (_cursorEnabled)
-                    {
-                        SetCursorEnabled(false, showToast: true);
-                    }
-                    else if (_webView.CanGoBack())
-                    {
-                        _webView.GoBack();
-                    }
-                    else
-                    {
-                        GoHome();
-                    }
+                    if (_cursorEnabled) SetCursorEnabled(false, showToast: true);
+                    else if (_webView.CanGoBack()) _webView.GoBack();
+                    else GoHome();
                     return;
                 }
 

@@ -1,4 +1,4 @@
-/* Fullscreen Portal — No navbar. Red = Refresh, Green = Focus toggle, Blue = Launcher */
+/* Fullscreen Portal — generic addon host (native WebView in TPK, iframe fallback in browser) */
 window.Xenon = window.Xenon || {};
 Xenon.views = Xenon.views || {};
 
@@ -51,9 +51,8 @@ Xenon.views = Xenon.views || {};
   function reloadFrame() {
     if (!rootEl || !currentUrl) return;
     const fresh = makeFrame();
-    if (frameEl && frameEl.parentNode === rootEl) {
-      rootEl.replaceChild(fresh, frameEl);
-    } else {
+    if (frameEl && frameEl.parentNode === rootEl) rootEl.replaceChild(fresh, frameEl);
+    else {
       Xenon.dom.clear(rootEl);
       rootEl.appendChild(fresh);
     }
@@ -64,23 +63,27 @@ Xenon.views = Xenon.views || {};
   Xenon.views.portal = {
     mount(container, params = {}) {
       const { el } = Xenon.dom;
-      currentUrl = params.url || "https://catflix.mov/tv";
+      currentUrl = params.url || "";
       currentZoom = Number(params.zoom) > 0 ? Number(params.zoom) : 1;
+      const cursorMode = params.cursorMode || "off";
 
-      // Inside Tizen .NET (.tpk), hand off to native top-level WebView
-      // (no iframe, real working cursor on every site, auto /tv/ detection)
+      if (!currentUrl) {
+        Xenon.app.navigate("launcher");
+        return;
+      }
+
       if (window.xenonBridge && typeof window.xenonBridge.postMessage === "function") {
         const hintSec = Xenon.storage.getSettings().portalHintSec;
         window.xenonBridge.postMessage(JSON.stringify({
           action: "openSite",
           url: currentUrl,
           zoom: currentZoom,
+          cursorMode,
           hintSec
         }));
         return;
       }
 
-      // Desktop browser preview fallback
       frameEl = makeFrame();
       rootEl = el("div", { class: "portal-view" }, [frameEl]);
       container.appendChild(rootEl);
@@ -99,10 +102,7 @@ Xenon.views = Xenon.views || {};
     },
 
     onAction(action) {
-      if (action === "red") {
-        reloadFrame();
-        return true;
-      }
+      if (action === "red") { reloadFrame(); return true; }
       if (action === "green") {
         if (document.activeElement === frameEl) {
           try { window.focus(); } catch (_) {}
@@ -113,15 +113,10 @@ Xenon.views = Xenon.views || {};
         }
         return true;
       }
-      if (action === "blue") {
-        Xenon.app.navigate("launcher");
-        return true;
-      }
+      if (action === "blue") { Xenon.app.navigate("launcher"); return true; }
       return false;
     },
 
-    onBack() {
-      Xenon.app.navigate("launcher");
-    }
+    onBack() { Xenon.app.navigate("launcher"); }
   };
 })();

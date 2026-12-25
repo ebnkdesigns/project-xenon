@@ -702,6 +702,7 @@ Xenon.views = Xenon.views || {};
         railButton("fa-solid fa-magnifying-glass", "Search", "search", showSearch),
         railButton("fa-solid fa-bookmark", "Saved", "watchlist", showWatchlist),
         el("div", { class: "rail-spacer" }),
+        railButton("fa-solid fa-puzzle-piece", "Addons", null, () => Xenon.app.navigate("extensions")),
         railButton("fa-solid fa-gear", "Settings", null, () => Xenon.app.navigate("settings")),
         railButton("fa-solid fa-arrow-left", "Back", null, () => Xenon.app.navigate("launcher"))
       ]);

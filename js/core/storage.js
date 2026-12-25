@@ -3,7 +3,7 @@ window.Xenon = window.Xenon || {};
 
 (function () {
   const KEYS = {
-    settings: "xenon_settings_v2",
+    settings: "xenon_settings_v3",
     hubProgress: "xenon_hub_progress_v1",
     hubWatchlist: "xenon_hub_watchlist_v1"
   };
@@ -14,8 +14,8 @@ window.Xenon = window.Xenon || {};
     autoFallback: true,
     playerTimeoutSec: 8,
     portalHintSec: 10,
-    playerPriority: ["vidarium", "vidy", "cinelite"],
-    autoLaunch: "none" // "none" | "hub" | "catflix" | "atlantic" | "cuebox"
+    playerPriority: [],
+    autoLaunch: "none" // "none" | "hub" | "addon:<id>"
   };
 
   function readJson(key, fallback) {
@@ -41,9 +41,7 @@ window.Xenon = window.Xenon || {};
     getSettings() {
       const saved = readJson(KEYS.settings, {});
       const merged = { ...DEFAULT_SETTINGS, ...saved };
-      if (!Array.isArray(merged.playerPriority) || merged.playerPriority.length !== 3) {
-        merged.playerPriority = [...DEFAULT_SETTINGS.playerPriority];
-      }
+      if (!Array.isArray(merged.playerPriority)) merged.playerPriority = [];
       merged.playerTimeoutSec = Math.max(4, Math.min(25, Number(merged.playerTimeoutSec) || 8));
       const hintSec = Number(merged.portalHintSec);
       merged.portalHintSec = Number.isFinite(hintSec) ? Math.max(0, Math.min(30, hintSec)) : 10;
@@ -56,13 +54,8 @@ window.Xenon = window.Xenon || {};
       return next;
     },
 
-    clearHistory() {
-      writeJson(KEYS.hubProgress, []);
-    },
-
-    clearWatchlist() {
-      writeJson(KEYS.hubWatchlist, []);
-    },
+    clearHistory() { writeJson(KEYS.hubProgress, []); },
+    clearWatchlist() { writeJson(KEYS.hubWatchlist, []); },
 
     getHubProgress() { return readJson(KEYS.hubProgress, []); },
     saveHubProgress(entry) {

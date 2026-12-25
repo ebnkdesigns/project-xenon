@@ -1,4 +1,4 @@
-/* Material 3 Expressive — Prime Video Dark Launcher */
+/* Material 3 Expressive — Dark Slate Launcher */
 .launcher {
   position: relative;
   display: flex;
@@ -128,31 +128,13 @@
   --tile-ring: #6ef2e5;
 }
 
-.m3-tile[data-tile="catflix"] {
-  --tile-bg: linear-gradient(145deg, #6e2d45 0%, #441b2c 100%);
-  --tile-fg: #ffe9f0;
-  --tile-sub: #f6bfd1;
-  --tile-chip-bg: #ffd9e3;
-  --tile-chip-fg: #4b1429;
-  --tile-ring: #ffd9e3;
-}
-
-.m3-tile[data-tile="atlantic"] {
-  --tile-bg: linear-gradient(145deg, #323c7a 0%, #1d234d 100%);
-  --tile-fg: #eaedff;
-  --tile-sub: #bcc4f5;
-  --tile-chip-bg: #d9e0ff;
-  --tile-chip-fg: #141942;
-  --tile-ring: #cbd4ff;
-}
-
-.m3-tile[data-tile="cuebox"] {
-  --tile-bg: linear-gradient(145deg, #1b5e3c 0%, #0e3824 100%);
-  --tile-fg: #e6fff2;
-  --tile-sub: #a6e6c3;
-  --tile-chip-bg: #bdf5d6;
-  --tile-chip-fg: #09301c;
-  --tile-ring: #6ef0ad;
+.m3-tile[data-tile="add-addons"] {
+  --tile-bg: linear-gradient(145deg, #1a2d3d 0%, #101c27 100%);
+  --tile-fg: #e8f4fc;
+  --tile-sub: #9dbbd1;
+  --tile-chip-bg: #d4ecfc;
+  --tile-chip-fg: #0c2638;
+  --tile-ring: #5bc7f2;
 }
 
 /* Expressive morphing backdrop shapes */

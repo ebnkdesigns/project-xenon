@@ -32,13 +32,14 @@ Xenon.hub = Xenon.hub || {};
     }
   }
 
-  function sendVidariumCmd(cmd, value) {
-    if (!currentIframe || !currentIframe.contentWindow) return;
-    if (activeProviderId !== "vidarium") return;
+  function sendPlayerCmd(cmd, value) {
+    if (!currentIframe || !currentIframe.contentWindow || !activeProviderId) return;
+    const provider = Xenon.hub.providers.get(activeProviderId);
+    if (!provider || provider.protocol !== "event-v1" || !provider.origins || !provider.origins.length) return;
     try {
       currentIframe.contentWindow.postMessage(
-        { type: "vidarium", cmd, value },
-        "https://vidarium.st"
+        { type: provider.id, cmd, value },
+        provider.origins[0]
       );
     } catch (_) {}
   }
@@ -153,6 +154,24 @@ Xenon.hub = Xenon.hub || {};
 
       activeMedia = { ...media, progress: resumeSec };
       orderedProviders = Xenon.hub.providers.getOrderedFor(activeMedia);
+
+      if (!orderedProviders.length) {
+        layer.appendChild(el("div", { class: "player-status-overlay" }, [
+          el("i", { class: "fa-solid fa-puzzle-piece", style: { fontSize: "2.4rem", opacity: "0.7" } }),
+          el("h3", { text: "No player plugins installed" }),
+          el("p", { text: "Add player plugins from a bundle in Addons & Plugins to play titles in Xenon+." }),
+          el("div", { style: { display: "flex", gap: "0.7rem", marginTop: "0.5rem" } }, [
+            el("button", { class: "m3-btn m3-btn-tonal", "data-focusable": true, onClick: () => this.close() }, ["Back"]),
+            el("button", {
+              class: "m3-btn m3-btn-filled",
+              "data-focusable": true,
+              onClick: () => { this.close(); Xenon.app.navigate("extensions"); }
+            }, ["Open Addons & Plugins"])
+          ])
+        ]));
+        Xenon.focus.focusFirst(layer);
+        return;
+      }
 
       const startProvider = preferredProviderId && Xenon.hub.providers.get(preferredProviderId)
         ? preferredProviderId
@@ -277,17 +296,17 @@ Xenon.hub = Xenon.hub || {};
     onAction(action) {
       if (action === "playpause") {
         playing = !playing;
-        sendVidariumCmd(playing ? "play" : "pause");
+        sendPlayerCmd(playing ? "play" : "pause");
         return true;
       }
       if (action === "rewind") {
         curTime = Math.max(0, curTime - 10);
-        sendVidariumCmd("seek", Math.floor(curTime));
+        sendPlayerCmd("seek", Math.floor(curTime));
         return true;
       }
       if (action === "ff") {
         curTime += 10;
-        sendVidariumCmd("seek", Math.floor(curTime));
+        sendPlayerCmd("seek", Math.floor(curTime));
         return true;
       }
       if (action === "red") {

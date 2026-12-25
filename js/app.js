@@ -87,10 +87,17 @@ window.Xenon = window.Xenon || {};
     window.addEventListener("keydown", onKeyDown, true);
 
     const auto = Xenon.storage.getSettings().autoLaunch;
-    if (auto === "hub") navigate("hub");
-    else if (auto === "catflix") navigate("portal", { url: "https://catflix.mov/tv" });
-    else if (auto === "atlantic") navigate("portal", { url: "https://atlantic.bz/tv" });
-    else if (auto === "cuebox") navigate("portal", { url: "https://cuebox.tv/", zoom: 1.3 });
-    else navigate("launcher");
+    if (auto === "hub") {
+      navigate("hub");
+    } else if (typeof auto === "string" && auto.startsWith("addon:")) {
+      const addon = Xenon.extensions.getAddonById(auto.slice(6));
+      if (addon && addon.enabled !== false) {
+        navigate("portal", { url: addon.url, zoom: addon.zoom, cursorMode: addon.cursorMode });
+      } else {
+        navigate("launcher");
+      }
+    } else {
+      navigate("launcher");
+    }
   });
 })();
