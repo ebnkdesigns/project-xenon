@@ -33,12 +33,12 @@
   --md-sys-color-error-container: #93000a;
   --md-sys-color-on-error-container: #ffdad6;
 
-  /* Expressive Shape Scale */
-  --md-shape-sm: 10px;
-  --md-shape-md: 16px;
-  --md-shape-lg: 24px;
-  --md-shape-xl: 32px;
-  --md-shape-2xl: 40px;
+  /* Expressive Shape Scale (rem-based for true DPI independence across 540p–4K) */
+  --md-shape-sm: 0.5rem;
+  --md-shape-md: 0.8rem;
+  --md-shape-lg: 1.2rem;
+  --md-shape-xl: 1.6rem;
+  --md-shape-2xl: 2rem;
   --md-shape-full: 9999px;
 
   /* Expressive Motion Curves */
@@ -54,7 +54,15 @@
 }
 
 html {
-  font-size: clamp(13px, 1.0417vw, 44px);
+  /* Exact DPI-independent 16:9 scale with zero nested clamp/min issues:
+     10px@540p, 13.33px@720p, 20px@1080p, 26.67px@1440p, 40px@4K */
+  font-size: 1.041667vw;
+}
+
+@media (min-aspect-ratio: 16/9) {
+  html {
+    font-size: 1.851852vh;
+  }
 }
 
 html, body {
@@ -68,6 +76,10 @@ html, body {
   font-family: var(--md-font);
   -webkit-font-smoothing: antialiased;
   user-select: none;
+}
+
+body {
+  font-size: 1rem;
 }
 
 .app-root,
@@ -101,8 +113,8 @@ select {
 
 .is-focused,
 [data-focusable]:focus-visible {
-  outline: 3px solid var(--md-sys-color-primary);
-  outline-offset: 3px;
+  outline: 0.15rem solid var(--md-sys-color-primary);
+  outline-offset: 0.15rem;
   z-index: 10;
 }
 
@@ -206,7 +218,7 @@ select {
 .m3-btn-group {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 0.15rem;
 }
 
 .m3-btn-group > button {
@@ -217,7 +229,7 @@ select {
   color: var(--md-sys-color-on-surface-variant);
   font-size: 0.84rem;
   font-weight: 600;
-  border-radius: 8px;
+  border-radius: 0.4rem;
 }
 
 .m3-btn-group > button:first-child {

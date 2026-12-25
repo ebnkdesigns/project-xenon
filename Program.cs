@@ -116,8 +116,8 @@ namespace ProjectXenon
 
         private void ApplyCursorScale()
         {
-            _dpiScale = Math.Max(0.65f, Math.Min(2.5f, _screenH / 1080.0f));
-            _cursorSize = Math.Max(18, (int)Math.Round(BaseCursorSize * _dpiScale));
+            _dpiScale = Math.Max(0.5f, Math.Min(2.5f, _screenH / 1080.0f));
+            _cursorSize = Math.Max(14, (int)Math.Round(BaseCursorSize * _dpiScale));
             _cursorHotspotX = (int)Math.Round(BaseCursorHotspotX * _dpiScale);
             _cursorHotspotY = (int)Math.Round(BaseCursorHotspotY * _dpiScale);
             if (_cursorView != null)
@@ -234,6 +234,10 @@ namespace ProjectXenon
             if (!_isExternalSite)
             {
                 _webView.PageZoomFactor = 1.0f;
+                _webView.EvaluateJavaScript("window.innerWidth + 'x' + window.innerHeight + '@' + window.devicePixelRatio", (info) =>
+                {
+                    Tizen.Log.Info(LogTag, $"Viewport: {info}");
+                });
                 return;
             }
 
@@ -397,19 +401,20 @@ namespace ProjectXenon
         {
             if (seconds <= 0) return;
             var ms = seconds * 1000;
+            var invScale = (1.0 / Math.Max(0.25, _activeZoom)).ToString("0.###", CultureInfo.InvariantCulture);
             _webView.EvaluateJavaScript($@"
                 (function() {{
                     var old = document.getElementById('xenon-native-hint');
                     if (old) old.remove();
                     var bar = document.createElement('div');
                     bar.id = 'xenon-native-hint';
-                    bar.style.cssText = 'position:fixed;bottom:34px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:22px;padding:14px 26px;border-radius:999px;background:rgba(15,23,30,0.92);border:1px solid rgba(255,255,255,0.16);box-shadow:0 14px 36px rgba(0,0,0,0.6);color:#f2f5f7;font-family:system-ui,sans-serif;font-size:16px;font-weight:600;z-index:2147483647;pointer-events:none;transition:opacity 420ms ease,transform 420ms ease;';
+                    bar.style.cssText = 'position:fixed;bottom:3.2vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;display:flex;align-items:center;gap:1.1em;padding:0.7em 1.35em;border-radius:999px;background:rgba(15,23,30,0.92);border:1px solid rgba(255,255,255,0.16);color:#f2f5f7;font-family:system-ui,sans-serif;font-size:clamp(12px,1.5vh,28px);font-weight:600;z-index:2147483647;pointer-events:none;transition:opacity 300ms ease;';
                     var items = [['#ef4444','Refresh'],['#22c55e','Toggle cursor'],['#3b82f6','Launcher']];
                     items.forEach(function(it) {{
                         var s = document.createElement('span');
-                        s.style.cssText = 'display:inline-flex;align-items:center;gap:9px;white-space:nowrap;';
+                        s.style.cssText = 'display:inline-flex;align-items:center;gap:0.45em;white-space:nowrap;';
                         var d = document.createElement('span');
-                        d.style.cssText = 'width:13px;height:13px;border-radius:50%;background:' + it[0] + ';display:inline-block;';
+                        d.style.cssText = 'width:0.72em;height:0.72em;border-radius:50%;background:' + it[0] + ';display:inline-block;';
                         s.appendChild(d);
                         s.appendChild(document.createTextNode(it[1]));
                         bar.appendChild(s);
@@ -417,8 +422,7 @@ namespace ProjectXenon
                     document.body.appendChild(bar);
                     setTimeout(function() {{
                         bar.style.opacity = '0';
-                        bar.style.transform = 'translateX(-50%) translateY(12px)';
-                        setTimeout(function() {{ bar.remove(); }}, 440);
+                        setTimeout(function() {{ bar.remove(); }}, 320);
                     }}, {ms});
                 }})();
             ");
@@ -427,6 +431,7 @@ namespace ProjectXenon
         private void ShowToast(string text)
         {
             var safe = text.Replace("'", "\\'");
+            var invScale = (1.0 / Math.Max(0.25, _activeZoom)).ToString("0.###", CultureInfo.InvariantCulture);
             _webView.EvaluateJavaScript($@"
                 (function() {{
                     var old = document.getElementById('xenon-native-toast');
@@ -434,7 +439,7 @@ namespace ProjectXenon
                     var t = document.createElement('div');
                     t.id = 'xenon-native-toast';
                     t.textContent = '{safe}';
-                    t.style.cssText = 'position:fixed;bottom:34px;left:50%;transform:translateX(-50%);padding:12px 24px;border-radius:999px;background:#e6eef5;color:#0f171e;font-family:system-ui,sans-serif;font-size:15px;font-weight:700;z-index:2147483647;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,0.4);';
+                    t.style.cssText = 'position:fixed;bottom:3.2vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;padding:0.65em 1.3em;border-radius:999px;background:#e6eef5;color:#0f171e;font-family:system-ui,sans-serif;font-size:clamp(12px,1.45vh,26px);font-weight:700;z-index:2147483647;pointer-events:none;';
                     document.body.appendChild(t);
                     setTimeout(function() {{ t.remove(); }}, 1300);
                 }})();

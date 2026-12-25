@@ -53,7 +53,7 @@
   width: 4.4rem;
   padding: 0.35rem 0;
   border: none;
-  border-radius: 14px;
+  border-radius: 0.7rem;
   background: transparent;
   display: flex;
   flex-direction: column;
@@ -61,7 +61,7 @@
   justify-content: center;
   gap: 0.28rem;
   color: var(--md-sys-color-on-surface-variant);
-  font-size: 0.64rem;
+  font-size: 0.68rem;
   font-weight: 600;
   outline: none !important;
 }
@@ -92,14 +92,14 @@
   background: var(--md-sys-color-surface-container-highest);
   color: #ffffff;
   transform: scale(1.08);
-  box-shadow: 0 0 0 2.5px #5debe0;
+  box-shadow: 0 0 0 0.13rem #5debe0;
 }
 
 .rail-btn.active:hover .ico-wrap,
 .rail-btn.active.is-focused .ico-wrap {
   background: #118c94;
   color: #ffffff;
-  box-shadow: 0 0 0 2.5px #b8fff8;
+  box-shadow: 0 0 0 0.13rem #b8fff8;
 }
 
 .rail-btn.is-focused {
@@ -319,7 +319,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 5px;
+  height: 0.25rem;
   background: rgba(255, 255, 255, 0.22);
 }
 
@@ -360,7 +360,7 @@
 .poster-card:hover .poster-frame,
 .poster-card.is-focused .poster-frame {
   border-color: rgba(93, 235, 224, 0.95);
-  box-shadow: 0 0 0 3px rgba(93, 235, 224, 0.85);
+  box-shadow: 0 0 0 0.15rem rgba(93, 235, 224, 0.85);
 }
 
 /* Subpages */
