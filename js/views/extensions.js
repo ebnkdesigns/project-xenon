@@ -1,4 +1,4 @@
-/* Addons & Plugins Manager — bundle JSON only */
+/* Addons & Plugins Manager — bundle JSON only (add / update / edit / remove) */
 window.Xenon = window.Xenon || {};
 Xenon.views = Xenon.views || {};
 
@@ -18,7 +18,6 @@ Xenon.views = Xenon.views || {};
     const raw = Array.isArray(item.tags) ? item.tags : [];
     const filtered = raw.filter((t) => !(isAddon && item.kind === "tv" && String(t).toLowerCase() === "uses cursor"));
     if (!filtered.length) return null;
-    // Show key decision tags first, capped cleanly so rows stay compact on TV.
     const priority = ["paid", "freemium", "free", "tv support", "uses cursor"];
     const sorted = [...filtered].sort((a, b) => {
       const ia = priority.indexOf(String(a).toLowerCase());
@@ -43,27 +42,35 @@ Xenon.views = Xenon.views || {};
     return btn;
   }
 
-  function openBundlePicker(bundle, onInstalled) {
-    const { el, clear } = Xenon.dom;
+  function closeModal() {
     const modal = document.getElementById("modal-layer");
-    clear(modal);
+    if (!modal) return;
+    Xenon.dom.clear(modal);
+    modal.classList.add("hidden");
+    modal.setAttribute("aria-hidden", "true");
+    modal.onclick = null;
+  }
+
+  function openModalCard(cardEl) {
+    const modal = document.getElementById("modal-layer");
+    Xenon.dom.clear(modal);
     modal.classList.remove("hidden");
     modal.setAttribute("aria-hidden", "false");
+    modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+    modal.appendChild(cardEl);
+  }
 
-    const close = () => {
-      clear(modal);
-      modal.classList.add("hidden");
-      modal.setAttribute("aria-hidden", "true");
-    };
-    modal.onclick = (e) => { if (e.target === modal) close(); };
+  function openBundlePicker(bundle, onInstalled, preselectedAddons = null, preselectedPlugins = null) {
+    const { el } = Xenon.dom;
 
-    const pickedAddons = new Set(bundle.addons.map((a) => a.id));
-    const pickedPlugins = new Set(bundle.plugins.map((p) => p.id));
+    const pickedAddons = new Set(preselectedAddons || bundle.addons.map((a) => a.id));
+    const pickedPlugins = new Set(preselectedPlugins || bundle.plugins.map((p) => p.id));
 
     const makeRow = (item, kindLabel, setRef) => {
-      const checkEl = el("i", { class: "fa-solid fa-square-check" });
+      const active = setRef.has(item.id);
+      const checkEl = el("i", { class: active ? "fa-solid fa-square-check" : "fa-regular fa-square" });
       const btn = el("button", {
-        class: "m3-dialog-option active",
+        class: `m3-dialog-option${active ? " active" : ""}`,
         "data-focusable": true,
         onClick: () => {
           if (setRef.has(item.id)) {
@@ -113,9 +120,15 @@ Xenon.views = Xenon.views || {};
         installBtn.disabled = true;
         installBtn.textContent = "Installing…";
         try {
-          const stats = await Xenon.extensions.installSelectedFromBundle(chosenA, chosenP);
-          close();
-          Xenon.toast.show(`Installed ${stats.installedAddons} addon(s), ${stats.installedPlugins} plugin(s)`, "success", 2400);
+          const stats = await Xenon.extensions.installSelectedFromBundle(chosenA, chosenP, {
+            id: bundle.id,
+            name: bundle.name,
+            url: bundle.url,
+            version: bundle.version,
+            description: bundle.description
+          });
+          closeModal();
+          Xenon.toast.show(`Saved ${stats.installedAddons} addon(s), ${stats.installedPlugins} plugin(s)`, "success", 2400);
           onInstalled();
         } catch (err) {
           installBtn.disabled = false;
@@ -125,19 +138,137 @@ Xenon.views = Xenon.views || {};
       }
     }, [el("i", { class: "fa-solid fa-download" }), "Install selected"]);
 
-    modal.appendChild(el("div", { class: "m3-dialog", style: { width: "min(34rem, 92vw)" } }, [
+    openModalCard(el("div", { class: "m3-dialog", style: { width: "min(36rem, 92vw)" } }, [
       el("div", { class: "m3-dialog-header" }, [
-        el("h3", { text: bundle.name }),
-        el("button", { class: "m3-icon-btn", "data-focusable": true, "aria-label": "Close", onClick: close }, [el("i", { class: "fa-solid fa-xmark" })])
+        el("h3", { text: bundle.version ? `${bundle.name} · v${bundle.version}` : bundle.name }),
+        el("button", { class: "m3-icon-btn", "data-focusable": true, "aria-label": "Close", onClick: closeModal }, [el("i", { class: "fa-solid fa-xmark" })])
       ]),
       bundle.description ? el("p", { style: { margin: "-0.4rem 0 0", color: "var(--md-sys-color-on-surface-variant)", fontSize: "0.88rem" }, text: bundle.description }) : null,
       listWrap,
       el("div", { style: { display: "flex", justifyContent: "flex-end", gap: "0.6rem", marginTop: "0.3rem" } }, [
-        el("button", { class: "m3-btn m3-btn-tonal", "data-focusable": true, onClick: close }, ["Cancel"]),
+        el("button", { class: "m3-btn m3-btn-tonal", "data-focusable": true, onClick: closeModal }, ["Cancel"]),
         installBtn
       ])
     ]));
     Xenon.focus.set(installBtn, false);
+  }
+
+  function openEditBundleDialog(bundle, onUpdated) {
+    const { el } = Xenon.dom;
+
+    const nameInput = el("input", {
+      class: "m3-input",
+      type: "text",
+      "data-focusable": true,
+      value: bundle.name || "",
+      placeholder: "Bundle name"
+    });
+    const urlInput = el("input", {
+      class: "m3-input",
+      type: "text",
+      "data-focusable": true,
+      value: bundle.url || "",
+      placeholder: "https://.../bundle.json"
+    });
+
+    const saveBtn = el("button", {
+      class: "m3-btn m3-btn-filled",
+      "data-focusable": true,
+      onClick: () => {
+        try {
+          Xenon.extensions.editBundle(bundle.id, { name: nameInput.value, url: urlInput.value });
+          closeModal();
+          Xenon.toast.show("Bundle updated", "success", 1800);
+          onUpdated();
+        } catch (err) {
+          Xenon.toast.show(err.message || "Could not save bundle", "error", 2800);
+        }
+      }
+    }, [el("i", { class: "fa-solid fa-check" }), "Save"]);
+
+    const manageBtn = el("button", {
+      class: "m3-btn m3-btn-tonal",
+      "data-focusable": true,
+      onClick: async () => {
+        manageBtn.disabled = true;
+        try {
+          Xenon.extensions.editBundle(bundle.id, { name: nameInput.value, url: urlInput.value });
+          const fetched = await Xenon.extensions.fetchBundle(urlInput.value);
+          fetched.id = bundle.id;
+          fetched.name = nameInput.value.trim() || fetched.name;
+          openBundlePicker(fetched, onUpdated, bundle.addonIds || [], bundle.pluginIds || []);
+        } catch (err) {
+          manageBtn.disabled = false;
+          Xenon.toast.show(err.message || "Failed to load bundle", "error", 3200);
+        }
+      }
+    }, [el("i", { class: "fa-solid fa-list-check" }), "Manage items"]);
+
+    openModalCard(el("div", { class: "m3-dialog", style: { width: "min(34rem, 92vw)" } }, [
+      el("div", { class: "m3-dialog-header" }, [
+        el("h3", { text: "Edit Bundle" }),
+        el("button", { class: "m3-icon-btn", "data-focusable": true, "aria-label": "Close", onClick: closeModal }, [el("i", { class: "fa-solid fa-xmark" })])
+      ]),
+      el("div", { class: "settings-row stacked" }, [
+        el("strong", { style: { fontSize: "0.86rem" }, text: "Name" }),
+        nameInput
+      ]),
+      el("div", { class: "settings-row stacked" }, [
+        el("strong", { style: { fontSize: "0.86rem" }, text: "Bundle JSON URL" }),
+        urlInput
+      ]),
+      el("div", { style: { display: "flex", justifyContent: "space-between", gap: "0.6rem", flexWrap: "wrap" } }, [
+        manageBtn,
+        el("div", { style: { display: "flex", gap: "0.5rem" } }, [
+          el("button", { class: "m3-btn m3-btn-tonal", "data-focusable": true, onClick: closeModal }, ["Cancel"]),
+          saveBtn
+        ])
+      ])
+    ]));
+    Xenon.focus.set(nameInput, false);
+  }
+
+  function openRemoveBundleDialog(bundle, onRemoved) {
+    const { el } = Xenon.dom;
+    const cancelBtn = el("button", { class: "m3-btn m3-btn-tonal", "data-focusable": true, onClick: closeModal }, ["Cancel"]);
+    const keepBtn = el("button", {
+      class: "m3-btn m3-btn-outlined",
+      "data-focusable": true,
+      onClick: () => {
+        Xenon.extensions.removeBundle(bundle.id, false);
+        closeModal();
+        Xenon.toast.show("Bundle removed (items kept)", "info", 2000);
+        onRemoved();
+      }
+    }, ["Keep items"]);
+    const removeAllBtn = el("button", {
+      class: "m3-btn m3-btn-filled",
+      "data-focusable": true,
+      style: { background: "var(--md-sys-color-error-container)", color: "var(--md-sys-color-on-error-container)" },
+      onClick: () => {
+        const stats = Xenon.extensions.removeBundle(bundle.id, true);
+        closeModal();
+        Xenon.toast.show(`Removed bundle, ${stats.removedAddons} addon(s), ${stats.removedPlugins} plugin(s)`, "info", 2400);
+        onRemoved();
+      }
+    }, [el("i", { class: "fa-solid fa-trash" }), "Remove all"]);
+
+    openModalCard(el("div", { class: "m3-dialog", style: { width: "min(30rem, 92vw)" } }, [
+      el("div", { class: "m3-dialog-header" }, [
+        el("h3", { text: `Remove ${bundle.name}?` }),
+        el("button", { class: "m3-icon-btn", "data-focusable": true, "aria-label": "Close", onClick: closeModal }, [el("i", { class: "fa-solid fa-xmark" })])
+      ]),
+      el("p", {
+        style: { margin: "-0.3rem 0 0.2rem", color: "var(--md-sys-color-on-surface-variant)", fontSize: "0.9rem", lineHeight: "1.45" },
+        text: "You can remove only the bundle entry or also delete every addon and plugin installed from it."
+      }),
+      el("div", { style: { display: "flex", justifyContent: "flex-end", gap: "0.55rem", flexWrap: "wrap" } }, [
+        cancelBtn,
+        keepBtn,
+        removeAllBtn
+      ])
+    ]));
+    Xenon.focus.set(cancelBtn, false);
   }
 
   Xenon.views.extensions = {
@@ -151,12 +282,68 @@ Xenon.views = Xenon.views || {};
         placeholder: "Paste a bundle.json URL"
       });
 
+      const bundlesList = el("div", { class: "priority-list" });
       const addonsList = el("div", { class: "priority-list" });
       const pluginsList = el("div", { class: "priority-list" });
 
       function renderLists() {
+        clear(bundlesList);
         clear(addonsList);
         clear(pluginsList);
+
+        const bundles = Xenon.extensions.getBundles();
+        if (!bundles.length) {
+          bundlesList.appendChild(el("div", { class: "settings-row" }, [
+            el("div", { class: "settings-row-text" }, [
+              el("strong", { text: "No bundles saved" }),
+              el("span", { text: "Load a bundle.json URL above to manage and update it here" })
+            ])
+          ]));
+        } else {
+          bundles.forEach((b) => {
+            const countA = (b.addonIds || []).length;
+            const countP = (b.pluginIds || []).length;
+            const updateBtn = el("button", {
+              class: "m3-btn m3-btn-tonal m3-btn-sm",
+              "data-focusable": true,
+              "aria-label": `Update ${b.name}`,
+              onClick: async () => {
+                updateBtn.disabled = true;
+                try {
+                  const res = await Xenon.extensions.updateBundle(b.id);
+                  Xenon.toast.show(`Updated ${b.name}: ${res.installedAddons} addon(s), ${res.installedPlugins} plugin(s)`, "success", 2400);
+                  renderLists();
+                } catch (err) {
+                  updateBtn.disabled = false;
+                  Xenon.toast.show(err.message || "Update failed", "error", 3200);
+                }
+              }
+            }, [el("i", { class: "fa-solid fa-rotate" }), "Update"]);
+
+            bundlesList.appendChild(el("div", { class: "settings-row" }, [
+              el("div", { class: "settings-row-text", style: { minWidth: "0", flex: "1" } }, [
+                el("strong", { text: b.version ? `${b.name} · v${b.version}` : b.name }),
+                el("span", { text: `${countA} addon(s) · ${countP} plugin(s)` }),
+                el("span", { style: { fontSize: "0.76rem", opacity: "0.75", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, text: b.url })
+              ]),
+              el("div", { class: "priority-btns", style: { alignItems: "center", gap: "0.45rem", flexShrink: "0" } }, [
+                updateBtn,
+                el("button", {
+                  class: "m3-btn m3-btn-tonal m3-btn-sm",
+                  "data-focusable": true,
+                  "aria-label": `Edit ${b.name}`,
+                  onClick: () => openEditBundleDialog(b, renderLists)
+                }, [el("i", { class: "fa-solid fa-pen" })]),
+                el("button", {
+                  class: "m3-btn m3-btn-tonal m3-btn-sm",
+                  "data-focusable": true,
+                  "aria-label": `Remove ${b.name}`,
+                  onClick: () => openRemoveBundleDialog(b, renderLists)
+                }, [el("i", { class: "fa-solid fa-trash" })])
+              ])
+            ]));
+          });
+        }
 
         const addons = Xenon.extensions.getAddons();
         if (!addons.length) {
@@ -272,6 +459,11 @@ Xenon.views = Xenon.views || {};
             ])
           ]),
 
+          el("section", { class: "settings-group" }, [
+            el("h2", { class: "settings-group-title", text: "Bundles" }),
+            bundlesList
+          ]),
+
           el("div", { class: "settings-columns" }, [
             el("section", { class: "settings-group" }, [
               el("h2", { class: "settings-group-title", text: "Addons" }),
@@ -292,9 +484,7 @@ Xenon.views = Xenon.views || {};
     onBack() {
       const modal = document.getElementById("modal-layer");
       if (modal && !modal.classList.contains("hidden")) {
-        Xenon.dom.clear(modal);
-        modal.classList.add("hidden");
-        modal.setAttribute("aria-hidden", "true");
+        closeModal();
         return;
       }
       Xenon.app.navigate("launcher");

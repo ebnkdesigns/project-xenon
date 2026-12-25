@@ -48,7 +48,7 @@
 
 ## Addons & Plugins
 
-Open **Addons & Plugins** (puzzle icon on the launcher, **Xenon+** rail, or **Settings**) and paste a **`bundle.json`** URL. Only bundle JSON files are accepted; after loading a bundle, pick which **addons** and **plugins** to install.
+Open **Addons & Plugins** (puzzle icon on the launcher, **Xenon+** rail, or **Settings**) and paste a **`bundle.json`** URL. Only bundle JSON files are accepted; after loading a bundle, pick which **addons** and **plugins** to install. Saved bundles can be **updated** (re-fetches installed items), **edited** (rename, change URL, or manage installed items), or **removed** (keep items or delete all items from that bundle).
 
 - **Addons** — TV-supporting sites and web pages shown as tiles on the launcher. Each addon controls its own URL, zoom factor, theme, icon, and cursor behavior (`off`, `on`, or `outside-tv` — automatically enabling the cursor when navigating outside `/tv/`).
 - **Plugins** — Video player definitions used inside **Xenon+** with configurable URL templates and auto-fallback ordering.
@@ -61,7 +61,7 @@ You can use any compatible `bundle.json` you host or find online — including t
 https://raw.githubusercontent.com/ebnkdesigns/xenon-extensions/main/bundle.json
 ```
 
-To learn how to create your own **addons**, **plugins**, and **bundles** (or request new ones via GitHub Issues), see the **[Xenon Extensions Guide](https://github.com/ebnkdesigns/xenon-extensions/blob/main/GUIDE.md)**.
+To learn how to create your own **addons**, **plugins**, and **bundles**, read **[GUIDE.md](GUIDE.md)**.
 
 ---
 

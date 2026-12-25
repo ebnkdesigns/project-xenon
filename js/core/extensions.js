@@ -4,6 +4,7 @@ window.Xenon = window.Xenon || {};
 (function () {
   const KEY_ADDONS = "xenon_addons_v1";
   const KEY_PLUGINS = "xenon_plugins_v1";
+  const KEY_BUNDLES = "xenon_bundles_v1";
 
   function readList(key) {
     try {
@@ -61,7 +62,7 @@ window.Xenon = window.Xenon || {};
     return out;
   }
 
-  function normalizeAddon(data, sourceUrl) {
+  function normalizeAddon(data, sourceUrl, bundleId) {
     if (!data || typeof data !== "object" || data.type !== "addon" || !data.id || !data.name || !isValidHttpUrl(data.url)) {
       throw new Error("Invalid addon JSON");
     }
@@ -91,11 +92,12 @@ window.Xenon = window.Xenon || {};
       updatedAt: data.updatedAt ? String(data.updatedAt) : "",
       theme: data.theme && typeof data.theme === "object" ? data.theme : null,
       sourceUrl,
+      bundleId: bundleId || "",
       enabled: true
     };
   }
 
-  function normalizePlugin(data, sourceUrl) {
+  function normalizePlugin(data, sourceUrl, bundleId) {
     if (!data || typeof data !== "object" || data.type !== "plugin" || !data.id || !data.name) {
       throw new Error("Invalid plugin JSON");
     }
@@ -125,6 +127,7 @@ window.Xenon = window.Xenon || {};
       notes: data.notes ? String(data.notes) : "",
       updatedAt: data.updatedAt ? String(data.updatedAt) : "",
       sourceUrl,
+      bundleId: bundleId || "",
       enabled: true
     };
   }
@@ -141,7 +144,46 @@ window.Xenon = window.Xenon || {};
     writeList(key, list);
   }
 
+  function saveBundleRecord(record) {
+    const list = readList(KEY_BUNDLES);
+    const idx = list.findIndex((b) => b.id === record.id || b.url === record.url);
+    if (idx >= 0) {
+      const prev = list[idx];
+      list[idx] = {
+        ...prev,
+        ...record,
+        name: record.customName ? prev.name : (record.name || prev.name),
+        addonIds: Array.from(new Set([...(prev.addonIds || []), ...(record.addonIds || [])])),
+        pluginIds: Array.from(new Set([...(prev.pluginIds || []), ...(record.pluginIds || [])])),
+        updatedAt: new Date().toISOString()
+      };
+    } else {
+      list.push({
+        id: record.id,
+        name: record.name,
+        url: record.url,
+        version: record.version || "",
+        description: record.description || "",
+        addonIds: Array.from(new Set(record.addonIds || [])),
+        pluginIds: Array.from(new Set(record.pluginIds || [])),
+        updatedAt: new Date().toISOString()
+      });
+    }
+    writeList(KEY_BUNDLES, list);
+  }
+
+  function detachItemFromBundles(field, itemId) {
+    const list = readList(KEY_BUNDLES).map((b) => ({
+      ...b,
+      [field]: Array.isArray(b[field]) ? b[field].filter((x) => x !== itemId) : []
+    }));
+    writeList(KEY_BUNDLES, list);
+  }
+
   Xenon.extensions = {
+    getBundles: () => readList(KEY_BUNDLES),
+    getBundleById: (id) => readList(KEY_BUNDLES).find((b) => b.id === id) || null,
+
     getAddons: () => readList(KEY_ADDONS),
     getEnabledAddons: () => readList(KEY_ADDONS).filter((a) => a.enabled !== false),
     getAddonById: (id) => readList(KEY_ADDONS).find((a) => a.id === id) || null,
@@ -156,6 +198,7 @@ window.Xenon = window.Xenon || {};
 
     removeAddon(id) {
       writeList(KEY_ADDONS, readList(KEY_ADDONS).filter((a) => a.id !== id));
+      detachItemFromBundles("addonIds", id);
     },
 
     setPluginEnabled(id, enabled) {
@@ -165,10 +208,61 @@ window.Xenon = window.Xenon || {};
 
     removePlugin(id) {
       writeList(KEY_PLUGINS, readList(KEY_PLUGINS).filter((p) => p.id !== id));
+      detachItemFromBundles("pluginIds", id);
       const settings = Xenon.storage.getSettings();
       if (Array.isArray(settings.playerPriority)) {
         Xenon.storage.saveSettings({ playerPriority: settings.playerPriority.filter((pid) => pid !== id) });
       }
+    },
+
+    editBundle(bundleId, changes = {}) {
+      const list = readList(KEY_BUNDLES);
+      const idx = list.findIndex((b) => b.id === bundleId);
+      if (idx < 0) throw new Error("Bundle not found.");
+      const nextUrl = changes.url !== undefined ? String(changes.url).trim() : list[idx].url;
+      if (!isValidHttpUrl(nextUrl)) {
+        throw new Error("Enter a valid http(s) bundle JSON URL.");
+      }
+      const nextName = changes.name !== undefined ? String(changes.name).trim() : list[idx].name;
+      list[idx] = {
+        ...list[idx],
+        name: nextName || list[idx].name,
+        url: nextUrl,
+        customName: Boolean(nextName && nextName !== list[idx].name ? true : list[idx].customName),
+        updatedAt: new Date().toISOString()
+      };
+      writeList(KEY_BUNDLES, list);
+      return list[idx];
+    },
+
+    removeBundle(bundleId, removeItems = false) {
+      const bundle = readList(KEY_BUNDLES).find((b) => b.id === bundleId);
+      writeList(KEY_BUNDLES, readList(KEY_BUNDLES).filter((b) => b.id !== bundleId));
+      if (!removeItems || !bundle) return { removedAddons: 0, removedPlugins: 0 };
+
+      const aIds = new Set(bundle.addonIds || []);
+      const pIds = new Set(bundle.pluginIds || []);
+
+      const prevAddons = readList(KEY_ADDONS);
+      const nextAddons = prevAddons.filter((a) => !aIds.has(a.id) && a.bundleId !== bundleId);
+      writeList(KEY_ADDONS, nextAddons);
+
+      const prevPlugins = readList(KEY_PLUGINS);
+      const nextPlugins = prevPlugins.filter((p) => !pIds.has(p.id) && p.bundleId !== bundleId);
+      writeList(KEY_PLUGINS, nextPlugins);
+
+      const remainingIds = new Set(nextPlugins.map((p) => p.id));
+      const settings = Xenon.storage.getSettings();
+      if (Array.isArray(settings.playerPriority)) {
+        Xenon.storage.saveSettings({
+          playerPriority: settings.playerPriority.filter((pid) => remainingIds.has(pid))
+        });
+      }
+
+      return {
+        removedAddons: prevAddons.length - nextAddons.length,
+        removedPlugins: prevPlugins.length - nextPlugins.length
+      };
     },
 
     /**
@@ -179,7 +273,8 @@ window.Xenon = window.Xenon || {};
       if (!isValidHttpUrl(clean)) {
         throw new Error("Enter a valid http(s) bundle JSON URL.");
       }
-      const res = await fetch(clean, { headers: { Accept: "application/json" } });
+      const sep = clean.includes("?") ? "&" : "?";
+      const res = await fetch(`${clean}${sep}_=${Date.now()}`, { headers: { Accept: "application/json" } });
       if (!res.ok) throw new Error(`Failed to fetch bundle (HTTP ${res.status}).`);
       let data;
       try { data = await res.json(); } catch (_) { throw new Error("URL did not return valid JSON."); }
@@ -200,25 +295,28 @@ window.Xenon = window.Xenon || {};
         throw new Error("This bundle does not contain any addons or plugins.");
       }
       return {
+        id: String(data.id || clean),
         name: String(data.name || "Extension Bundle"),
         version: String(data.version || ""),
         description: String(data.description || ""),
+        url: clean,
         addons,
         plugins
       };
     },
 
-    async installSelectedFromBundle(selectedAddons, selectedPlugins) {
-      let installedAddons = 0;
-      let installedPlugins = 0;
+    async installSelectedFromBundle(selectedAddons, selectedPlugins, bundleMeta = null) {
+      const bundleId = bundleMeta ? String(bundleMeta.id || bundleMeta.url || "") : "";
+      const installedAddonIds = [];
+      const installedPluginIds = [];
 
       for (const entry of selectedAddons || []) {
         const res = await fetch(entry.resolvedUrl, { headers: { Accept: "application/json" } });
         if (!res.ok) throw new Error(`Failed to load addon: ${entry.name || entry.id}`);
         const raw = await res.json();
-        const addon = normalizeAddon(raw, entry.resolvedUrl);
+        const addon = normalizeAddon(raw, entry.resolvedUrl, bundleId);
         upsert(KEY_ADDONS, addon);
-        installedAddons++;
+        installedAddonIds.push(addon.id);
       }
 
       const settings = Xenon.storage.getSettings();
@@ -227,13 +325,50 @@ window.Xenon = window.Xenon || {};
         const res = await fetch(entry.resolvedUrl, { headers: { Accept: "application/json" } });
         if (!res.ok) throw new Error(`Failed to load plugin: ${entry.name || entry.id}`);
         const raw = await res.json();
-        const plugin = normalizePlugin(raw, entry.resolvedUrl);
+        const plugin = normalizePlugin(raw, entry.resolvedUrl, bundleId);
         upsert(KEY_PLUGINS, plugin);
         if (!order.includes(plugin.id)) order.push(plugin.id);
-        installedPlugins++;
+        installedPluginIds.push(plugin.id);
       }
       Xenon.storage.saveSettings({ playerPriority: order });
-      return { installedAddons, installedPlugins };
+
+      if (bundleMeta && bundleMeta.url) {
+        saveBundleRecord({
+          id: bundleId,
+          name: bundleMeta.name,
+          url: bundleMeta.url,
+          version: bundleMeta.version,
+          description: bundleMeta.description,
+          addonIds: installedAddonIds,
+          pluginIds: installedPluginIds
+        });
+      }
+
+      return {
+        installedAddons: installedAddonIds.length,
+        installedPlugins: installedPluginIds.length
+      };
+    },
+
+    async updateBundle(bundleId) {
+      const record = readList(KEY_BUNDLES).find((b) => b.id === bundleId);
+      if (!record) throw new Error("Bundle not found.");
+      const bundle = await this.fetchBundle(record.url);
+
+      const trackedAddons = new Set(record.addonIds || []);
+      const trackedPlugins = new Set(record.pluginIds || []);
+      const toUpdateAddons = bundle.addons.filter((a) => trackedAddons.has(a.id));
+      const toUpdatePlugins = bundle.plugins.filter((p) => trackedPlugins.has(p.id));
+
+      const stats = await this.installSelectedFromBundle(toUpdateAddons, toUpdatePlugins, {
+        id: record.id,
+        name: record.customName ? record.name : bundle.name,
+        url: record.url,
+        version: bundle.version,
+        description: bundle.description
+      });
+
+      return { ...stats, version: bundle.version, bundle };
     }
   };
 })();
