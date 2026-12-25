@@ -52,6 +52,11 @@ namespace ProjectXenon
 
             var resDir = Current.DirectoryInfo.Resource;
             var indexPath = System.IO.Path.Combine(resDir, "web", "index.html");
+            if (!System.IO.File.Exists(indexPath))
+            {
+                resDir = Current.DirectoryInfo.SharedResource;
+                indexPath = System.IO.Path.Combine(resDir, "web", "index.html");
+            }
             _homeUrl = new Uri(indexPath).AbsoluteUri;
 
             _window = new Window("Xenon")
