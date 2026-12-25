@@ -38,10 +38,10 @@ namespace ProjectXenon
             base.OnCreate();
 
             var resDir = Current.DirectoryInfo.Resource;
-            var indexPath = Path.Combine(resDir, "web", "index.html");
+            var indexPath = System.IO.Path.Combine(resDir, "web", "index.html");
             _homeUrl = "file://" + indexPath;
 
-            var window = Window.Instance;
+            var window = Window.Default;
             window.BackgroundColor = Color.Black;
             window.KeyEvent += OnWindowKeyEvent;
 
