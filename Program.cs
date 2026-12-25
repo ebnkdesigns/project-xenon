@@ -35,7 +35,13 @@ namespace ProjectXenon
         private int _screenH = 1080;
         private int _cursorX = 960;
         private int _cursorY = 540;
-        private const int CursorStep = 34;
+        private const int CursorStep = 14;
+        private const int MaxCursorStep = 26;
+        private Animation _cursorAnim;
+        private int _lastCursorDirX;
+        private int _lastCursorDirY;
+        private int _cursorStreak;
+        private long _lastCursorMoveTicks;
 
         private string _lastKeySig = "";
         private uint _lastKeyTime;
@@ -239,6 +245,15 @@ namespace ProjectXenon
         private void SetCursorEnabled(bool enabled, bool showToast)
         {
             _cursorEnabled = enabled;
+            _cursorStreak = 0;
+            _lastCursorDirX = 0;
+            _lastCursorDirY = 0;
+            if (_cursorAnim != null)
+            {
+                _cursorAnim.Stop();
+                _cursorAnim.Dispose();
+                _cursorAnim = null;
+            }
             if (enabled)
             {
                 _cursorX = Math.Max(16, Math.Min(_screenW - 16, _cursorX));
@@ -258,14 +273,52 @@ namespace ProjectXenon
             }
         }
 
-        private void MoveCursor(int dx, int dy)
+        private void MoveCursor(int dirX, int dirY)
         {
-            _cursorX = Math.Max(8, Math.Min(_screenW - 8, _cursorX + dx));
-            _cursorY = Math.Max(8, Math.Min(_screenH - 8, _cursorY + dy));
-            _cursorView.Position2D = new Position2D(_cursorX - 14, _cursorY - 14);
+            var nowTicks = DateTime.UtcNow.Ticks;
+            var elapsedMs = (nowTicks - _lastCursorMoveTicks) / TimeSpan.TicksPerMillisecond;
+            if (dirX == _lastCursorDirX && dirY == _lastCursorDirY && elapsedMs < 240)
+            {
+                _cursorStreak = Math.Min(6, _cursorStreak + 1);
+            }
+            else
+            {
+                _cursorStreak = 0;
+            }
+            _lastCursorDirX = dirX;
+            _lastCursorDirY = dirY;
+            _lastCursorMoveTicks = nowTicks;
 
-            if (_cursorY >= _screenH - 60 && dy > 0) _webView.ScrollBy(0, 140);
-            if (_cursorY <= 60 && dy < 0) _webView.ScrollBy(0, -140);
+            var step = Math.Min(MaxCursorStep, CursorStep + _cursorStreak * 2);
+            _cursorX = Math.Max(8, Math.Min(_screenW - 8, _cursorX + dirX * step));
+            _cursorY = Math.Max(8, Math.Min(_screenH - 8, _cursorY + dirY * step));
+
+            try
+            {
+                if (_cursorAnim != null)
+                {
+                    _cursorAnim.Stop();
+                    _cursorAnim.Dispose();
+                    _cursorAnim = null;
+                }
+                _cursorAnim = new Animation(85);
+                _cursorAnim.AnimateTo(
+                    _cursorView,
+                    "Position",
+                    new Position(_cursorX - 14, _cursorY - 14, 0),
+                    0,
+                    85,
+                    new AlphaFunction(AlphaFunction.BuiltinFunctions.EaseOut)
+                );
+                _cursorAnim.Play();
+            }
+            catch
+            {
+                _cursorView.Position2D = new Position2D(_cursorX - 14, _cursorY - 14);
+            }
+
+            if (_cursorY >= _screenH - 60 && dirY > 0) _webView.ScrollBy(0, 80);
+            if (_cursorY <= 60 && dirY < 0) _webView.ScrollBy(0, -80);
 
             var inv = CultureInfo.InvariantCulture;
             var cssX = ((int)Math.Round(_cursorX / _activeZoom)).ToString(inv);
@@ -412,10 +465,10 @@ namespace ProjectXenon
 
                 if (_cursorEnabled)
                 {
-                    if (action == "left") { MoveCursor(-CursorStep, 0); return true; }
-                    if (action == "right") { MoveCursor(CursorStep, 0); return true; }
-                    if (action == "up") { MoveCursor(0, -CursorStep); return true; }
-                    if (action == "down") { MoveCursor(0, CursorStep); return true; }
+                    if (action == "left") { MoveCursor(-1, 0); return true; }
+                    if (action == "right") { MoveCursor(1, 0); return true; }
+                    if (action == "up") { MoveCursor(0, -1); return true; }
+                    if (action == "down") { MoveCursor(0, 1); return true; }
                     if (action == "enter") { ClickAtCursor(); return true; }
                 }
                 return false;

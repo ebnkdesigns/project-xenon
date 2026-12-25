@@ -1,4 +1,4 @@
-/* Virtual cursor for Xenon+ (same-origin UI — actually hovers, scrolls & clicks) */
+/* Virtual cursor for Xenon+ (same-origin UI — smooth, precise D-pad hover, scroll & click) */
 window.Xenon = window.Xenon || {};
 
 (function () {
@@ -6,7 +6,12 @@ window.Xenon = window.Xenon || {};
   let x = Math.round(window.innerWidth / 2);
   let y = Math.round(window.innerHeight / 2);
   let hoveredEl = null;
-  const STEP = 30;
+  let lastDir = "";
+  let lastMoveAt = 0;
+  let streak = 0;
+
+  const BASE_STEP = 14;
+  const MAX_STEP = 24;
 
   function node() {
     return document.getElementById("virtual-cursor");
@@ -24,11 +29,16 @@ window.Xenon = window.Xenon || {};
     }
   }
 
-  function render() {
+  function render(instant = false) {
     const el = node();
     if (!el) return;
-    el.style.left = `${x}px`;
-    el.style.top = `${y}px`;
+    if (instant) el.style.transition = "none";
+    el.style.transform = `translate3d(${Math.round(x - 4)}px, ${Math.round(y - 3)}px, 0)`;
+    if (instant) {
+      // Force layout so the next move glides smoothly instead of snapping
+      void el.offsetWidth;
+      el.style.transition = "";
+    }
     updateHover();
   }
 
@@ -42,16 +52,20 @@ window.Xenon = window.Xenon || {};
 
     enable() {
       enabled = true;
+      streak = 0;
+      lastDir = "";
       x = Math.round(window.innerWidth / 2);
       y = Math.round(window.innerHeight / 2);
       const el = node();
       if (el) el.classList.remove("hidden");
-      render();
+      render(true);
       Xenon.toast.show("Cursor on", "info", 1200);
     },
 
     disable() {
       enabled = false;
+      streak = 0;
+      lastDir = "";
       if (hoveredEl) {
         hoveredEl.classList.remove("is-focused");
         hoveredEl = null;
@@ -69,19 +83,29 @@ window.Xenon = window.Xenon || {};
 
     move(dir) {
       if (!enabled) return false;
-      if (dir === "left") x -= STEP;
-      if (dir === "right") x += STEP;
-      if (dir === "up") y -= STEP;
-      if (dir === "down") y += STEP;
+      const now = Date.now();
+      if (dir === lastDir && now - lastMoveAt < 240) {
+        streak = Math.min(5, streak + 1);
+      } else {
+        streak = 0;
+      }
+      lastDir = dir;
+      lastMoveAt = now;
+
+      const step = Math.min(MAX_STEP, BASE_STEP + streak * 2);
+      if (dir === "left") x -= step;
+      if (dir === "right") x += step;
+      if (dir === "up") y -= step;
+      if (dir === "down") y += step;
 
       // Auto-scroll nearest scrollable parent when nearing viewport edges
       const scroller = document.querySelector(".hub-main");
       if (scroller) {
-        if (y > window.innerHeight - 90 && dir === "down") scroller.scrollTop += 60;
-        if (y < 90 && dir === "up") scroller.scrollTop -= 60;
+        if (y > window.innerHeight - 90 && dir === "down") scroller.scrollTop += 40;
+        if (y < 90 && dir === "up") scroller.scrollTop -= 40;
       }
       clamp();
-      render();
+      render(false);
       return true;
     },
 

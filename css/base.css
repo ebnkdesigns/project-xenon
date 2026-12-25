@@ -372,13 +372,14 @@ select {
 /* Virtual cursor (Xenon+ same-origin UI) */
 .virtual-cursor {
   position: fixed;
-  left: 50%;
-  top: 50%;
+  left: 0;
+  top: 0;
   z-index: 9800;
   pointer-events: none;
-  transform: translate(-4px, -3px);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
   filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.7));
-  transition: left 60ms linear, top 60ms linear;
+  transition: transform 95ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .virtual-cursor.clicking svg {
