@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns="http://tizen.org/ns/packages"
-          api-version="8"
+          api-version="10"
           package="com.projectxenon.tv"
           version="1.0.0">
   <profile name="tv-samsung"/>
@@ -14,7 +14,7 @@
     <label>Xenon</label>
     <icon>xenon.png</icon>
     <metadata key="http://tizen.org/metadata/prefer_dotnet_aot" value="true"/>
-    <metadata key="http://samsung.com/tv/metadata/devel.api.version" value="8.0"/>
+    <metadata key="http://samsung.com/tv/metadata/devel.api.version" value="10.0"/>
   </ui-application>
 
   <privileges>

@@ -3,7 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0-tizen</TargetFramework>
-    <SupportedOSPlatformVersion>8.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion>10.0</SupportedOSPlatformVersion>
     <RootNamespace>ProjectXenon</RootNamespace>
     <AssemblyName>ProjectXenon</AssemblyName>
     <Nullable>disable</Nullable>
