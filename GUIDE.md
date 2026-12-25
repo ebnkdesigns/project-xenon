@@ -48,6 +48,8 @@ Xenon shows tag pills in the bundle picker and installed lists so users immediat
   "zoom": 1.0,
   "cursorMode": "off",
   "icon": "fa-solid fa-tv",
+  "iconUrl": "../assets/logo.svg",
+  "color": "#fcaf16",
   "tier": "freemium",
   "tags": ["freemium", "tv support", "movies", "series"],
   "languages": ["en"],
@@ -55,15 +57,7 @@ Xenon shows tag pills in the bundle picker and installed lists so users immediat
   "features": ["movies", "series", "tv-layout", "remote-dpad"],
   "requiresAccount": true,
   "updatedAt": "2026-12-25",
-  "notes": "Optional extra details for users.",
-  "theme": {
-    "bg": "linear-gradient(145deg, #1b3b6f 0%, #0d1d3a 100%)",
-    "fg": "#edf4ff",
-    "sub": "#a8c6f7",
-    "chipBg": "#cfe2ff",
-    "chipFg": "#0c2247",
-    "ring": "#6ea8ff"
-  }
+  "notes": "Optional extra details for users."
 }
 ```
 
@@ -82,7 +76,8 @@ Xenon shows tag pills in the bundle picker and installed lists so users immediat
 | `iconUrl` | No | Optional custom logo URL (relative to the addon JSON or absolute `http(s)://`, e.g. `"../assets/logo.svg"`). Falls back to `icon` if offline. |
 | `tier` | No | `"free"`, `"freemium"`, or `"paid"`. |
 | `tags` | No | Array of lowercase tags (see [Standard Tags](#standard-tags)). |
-| `theme` | No | Launcher tile colors: `bg`, `fg`, `sub`, `chipBg`, `chipFg`, `ring`. |
+| `color` | No | Single brand hex color (e.g. `"#fcaf16"`). Xenon automatically generates the full Material 3 Expressive dark tile gradient, focus ring, subtitle, lighter icon background, and darker icon tint. |
+| `theme` | No | Optional manual overrides (`bg`, `fg`, `sub`, `chipBg`, `chipFg`, `ring`) if you don't want auto-generated colors. |
 | `sub` | No | Short subtitle on the launcher tile. |
 | `description` | No | Description shown in the bundle picker. |
 | `languages` / `regions` / `features` | No | Helpful metadata arrays. |

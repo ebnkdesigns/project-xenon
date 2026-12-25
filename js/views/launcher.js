@@ -11,7 +11,11 @@ Xenon.views = Xenon.views || {};
     return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
 
-  function applyAddonTheme(tileEl, theme) {
+  function applyAddonTheme(tileEl, addon) {
+    let theme = addon && addon.theme ? addon.theme : null;
+    if (addon && addon.color && Xenon.extensions && typeof Xenon.extensions.deriveThemeFromColor === "function") {
+      theme = Xenon.extensions.deriveThemeFromColor(addon.color, theme);
+    }
     if (!theme) return;
     if (theme.bg) tileEl.style.setProperty("--tile-bg", theme.bg);
     if (theme.fg) tileEl.style.setProperty("--tile-fg", theme.fg);
@@ -72,12 +76,17 @@ Xenon.views = Xenon.views || {};
           const spanBoth = addons.length === 1;
           let iconNode;
           if (addon.iconUrl) {
-            const img = el("img", { class: "tile-icon-img", src: addon.iconUrl, alt: "" });
-            const wrap = el("div", { class: "tile-icon" }, [img]);
-            img.onerror = () => {
+            const safeCssUrl = `url("${String(addon.iconUrl).replace(/"/g, "%22")}")`;
+            const mask = el("span", { class: "tile-icon-mask", "aria-hidden": "true" });
+            mask.style.setProperty("--icon-mask-url", safeCssUrl);
+            const wrap = el("div", { class: "tile-icon" }, [mask]);
+            // Probe load so offline / broken URLs fall back cleanly to the Font Awesome icon.
+            const probe = new Image();
+            probe.onerror = () => {
               Xenon.dom.clear(wrap);
               wrap.appendChild(el("i", { class: addon.icon || "fa-solid fa-tv" }));
             };
+            probe.src = addon.iconUrl;
             iconNode = wrap;
           } else if (addon.icon === "cat-head") {
             iconNode = el("div", { class: "tile-icon", html: CAT_HEAD_SVG });
@@ -107,7 +116,7 @@ Xenon.views = Xenon.views || {};
               el("span", { text: addon.sub || (addon.kind === "tv" ? "TV Portal" : "Web Page") })
             ])
           ]);
-          applyAddonTheme(tile, addon.theme);
+          applyAddonTheme(tile, addon);
           tileEls.push(tile);
         });
       }

@@ -67,6 +67,56 @@ window.Xenon = window.Xenon || {};
     return out;
   }
 
+  function normalizeColor(c) {
+    if (typeof c !== "string") return "";
+    const trimmed = c.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase();
+    if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+      return `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`.toLowerCase();
+    }
+    return "";
+  }
+
+  function hexToHsl(hex) {
+    const r = parseInt(hex.slice(1, 3), 16) / 255;
+    const g = parseInt(hex.slice(3, 5), 16) / 255;
+    const b = parseInt(hex.slice(5, 7), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const d = max - min;
+    let h = 0;
+    const l = (max + min) / 2;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    if (d !== 0) {
+      if (max === r) h = ((g - b) / d) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+    }
+    return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+  }
+
+  function deriveThemeFromColor(hex, overrides) {
+    const seed = normalizeColor(hex);
+    if (!seed) return overrides && typeof overrides === "object" ? overrides : null;
+    const { h, s } = hexToHsl(seed);
+    const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+    const isWarm = h >= 20 && h <= 65;
+    const bgSat = isWarm ? clamp(s, 58, 86) : clamp(s, 36, 70);
+    const chipSat = clamp(s, 45, 92);
+    const generated = {
+      color: seed,
+      bg: `linear-gradient(145deg, hsl(${h} ${bgSat}% 24%) 0%, hsl(${h} ${clamp(bgSat - 4, 30, 80)}% 11%) 100%)`,
+      fg: `hsl(${h} ${clamp(s, 12, 35)}% 96%)`,
+      sub: `hsl(${h} ${clamp(s, 35, 76)}% 80%)`,
+      chipBg: `hsl(${h} ${chipSat}% 85%)`,
+      chipFg: `hsl(${h} ${clamp(chipSat, 55, 90)}% 16%)`,
+      ring: `hsl(${h} ${clamp(s, 65, 96)}% 66%)`
+    };
+    return overrides && typeof overrides === "object" ? { ...generated, ...overrides } : generated;
+  }
+
   function normalizeAddon(data, sourceUrl, bundleId) {
     if (!data || typeof data !== "object" || data.type !== "addon" || !data.id || !data.name || !isValidHttpUrl(data.url)) {
       throw new Error("Invalid addon JSON");
@@ -75,6 +125,9 @@ window.Xenon = window.Xenon || {};
     const mode = data.cursorMode === "on" || data.cursorMode === "outside-tv" ? data.cursorMode : "off";
     const tier = data.tier === "paid" || data.tier === "freemium" || data.tier === "free" ? data.tier : "";
     const resolvedIconUrl = data.iconUrl ? resolveUrl(String(data.iconUrl), sourceUrl) : "";
+    const seedColor = normalizeColor(data.color || (data.theme && data.theme.color) || "");
+    const rawTheme = data.theme && typeof data.theme === "object" ? data.theme : null;
+    const theme = seedColor ? deriveThemeFromColor(seedColor, rawTheme) : rawTheme;
     return {
       id: String(data.id),
       name: String(data.name),
@@ -89,6 +142,7 @@ window.Xenon = window.Xenon || {};
       cursorMode: mode,
       icon: String(data.icon || "fa-solid fa-globe"),
       iconUrl: isValidHttpUrl(resolvedIconUrl) ? resolvedIconUrl : "",
+      color: seedColor,
       tier,
       tags: normalizeTags(data.tags, { kind, cursorMode: mode, tier }),
       languages: Array.isArray(data.languages) ? data.languages.map(String) : [],
@@ -97,7 +151,7 @@ window.Xenon = window.Xenon || {};
       requiresAccount: Boolean(data.requiresAccount),
       notes: data.notes ? String(data.notes) : "",
       updatedAt: data.updatedAt ? String(data.updatedAt) : "",
-      theme: data.theme && typeof data.theme === "object" ? data.theme : null,
+      theme,
       sourceUrl,
       bundleId: bundleId || "",
       enabled: true
@@ -194,6 +248,7 @@ window.Xenon = window.Xenon || {};
     getAddons: () => readList(KEY_ADDONS),
     getEnabledAddons: () => readList(KEY_ADDONS).filter((a) => a.enabled !== false),
     getAddonById: (id) => readList(KEY_ADDONS).find((a) => a.id === id) || null,
+    deriveThemeFromColor,
 
     getPlugins: () => readList(KEY_PLUGINS),
     getEnabledPlugins: () => readList(KEY_PLUGINS).filter((p) => p.enabled !== false),
