@@ -1,4 +1,4 @@
-/* Samsung Tizen TV remote key codes & tvinputdevice registration */
+/* Samsung Tizen TV remote key codes & normalization */
 window.Xenon = window.Xenon || {};
 
 (function () {
@@ -24,26 +24,6 @@ window.Xenon = window.Xenon || {};
     INFO: 457
   };
 
-  const REGISTER_NAMES = [
-    "MediaPlayPause", "MediaPlay", "MediaPause", "MediaStop",
-    "MediaRewind", "MediaFastForward",
-    "ColorF0Red", "ColorF1Green", "ColorF2Yellow", "ColorF3Blue",
-    "Info"
-  ];
-
-  function registerTizenKeys() {
-    try {
-      if (!window.tizen || !tizen.tvinputdevice) return;
-      const supported = tizen.tvinputdevice.getSupportedKeys().map((k) => k.name);
-      for (const name of REGISTER_NAMES) {
-        if (!supported.includes(name)) continue;
-        try { tizen.tvinputdevice.registerKey(name); } catch (_) {}
-      }
-    } catch (_) {
-      // Safe no-op in desktop browser
-    }
-  }
-
   function normalizeAction(e) {
     const code = e.keyCode || e.which;
     if (code === KEYS.LEFT) return "left";
@@ -68,8 +48,8 @@ window.Xenon = window.Xenon || {};
       if (k === "y") return "yellow";
       if (k === "b") return "blue";
     }
-    if (code === KEYS.BACKSPACE) {
-      if (!isTextInput(document.activeElement)) return "back";
+    if (code === KEYS.BACKSPACE && !isTextInput(document.activeElement)) {
+      return "back";
     }
     return null;
   }
@@ -87,19 +67,12 @@ window.Xenon = window.Xenon || {};
 
   Xenon.keys = {
     CODES: KEYS,
-    init() {
-      registerTizenKeys();
-    },
     normalizeAction,
     isTextInput,
     exitApp() {
       try {
         if (window.xenonBridge && typeof window.xenonBridge.postMessage === "function") {
           window.xenonBridge.postMessage(JSON.stringify({ action: "exit" }));
-          return;
-        }
-        if (window.tizen && tizen.application) {
-          tizen.application.getCurrentApplication().exit();
           return;
         }
       } catch (_) {}

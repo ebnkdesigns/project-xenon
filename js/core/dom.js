@@ -37,14 +37,6 @@ Xenon.dom = {
     return node;
   },
 
-  escape(str) {
-    return String(str == null ? "" : str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  },
-
   formatTime(sec) {
     const s = Math.max(0, Math.floor(Number(sec) || 0));
     const h = Math.floor(s / 3600);
@@ -60,16 +52,5 @@ Xenon.dom = {
       clearTimeout(t);
       t = setTimeout(() => fn(...args), wait);
     };
-  },
-
-  b64Url(str) {
-    try {
-      return btoa(unescape(encodeURIComponent(str)))
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_")
-        .replace(/=+$/, "");
-    } catch (_) {
-      return "";
-    }
   }
 };

@@ -1,4 +1,4 @@
-/* Xenon+ — Disney+ inspired library with genre/sort filters, trailers & live search */
+/* Xenon+ — Media library with genre/sort filters, trailers & live search */
 window.Xenon = window.Xenon || {};
 Xenon.views = Xenon.views || {};
 

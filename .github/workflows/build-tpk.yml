@@ -24,14 +24,13 @@ jobs:
           python3 -c "
           import re
           v = '$APP_VERSION'
-          for path in ['tizen-manifest.xml', 'config.xml']:
-              with open(path, 'r', encoding='utf-8') as f:
-                  s = f.read()
-              s = re.sub(r'version=\"[0-9]+\.[0-9]+\.[0-9]+\"', f'version=\"{v}\"', s, count=1)
-              with open(path, 'w', encoding='utf-8') as f:
-                  f.write(s)
+          with open('tizen-manifest.xml', 'r', encoding='utf-8') as f:
+              s = f.read()
+          s = re.sub(r'version=\"[0-9]+\.[0-9]+\.[0-9]+\"', f'version=\"{v}\"', s, count=1)
+          with open('tizen-manifest.xml', 'w', encoding='utf-8') as f:
+              f.write(s)
           "
-          grep -n 'version=' tizen-manifest.xml config.xml
+          grep -n 'version=' tizen-manifest.xml
 
       - name: Setup .NET 8 SDK
         uses: actions/setup-dotnet@v4

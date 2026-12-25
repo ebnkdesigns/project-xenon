@@ -25,9 +25,13 @@
 | :---: | :---: |
 | <img src="docs/screenshots/xenon-plus-home.png" alt="Xenon+ Home" width="100%" /> | <img src="docs/screenshots/xenon-plus-detail.png" alt="Xenon+ Detail Page" width="100%" /> |
 
-| Settings | Auto-open Dialog |
+| Addons & Plugins | Settings |
 | :---: | :---: |
-| <img src="docs/screenshots/settings.png" alt="Xenon Settings" width="100%" /> | <img src="docs/screenshots/auto-open-dialog.png" alt="Auto-open on launch dialog" width="100%" /> |
+| <img src="docs/screenshots/addons.png" alt="Addons & Plugins" width="100%" /> | <img src="docs/screenshots/settings.png" alt="Xenon Settings" width="100%" /> |
+
+| Auto-open Dialog |
+| :---: |
+| <img src="docs/screenshots/auto-open-dialog.png" alt="Auto-open on launch dialog" width="50%" /> |
 
 ---
 
@@ -83,7 +87,7 @@ To learn how to create your own **addons**, **plugins**, and **bundles**, read *
 
 ### GitHub Actions (`.tpk`)
 
-Every compile via `.github/workflows/build-tpk.yml` automatically stamps the version to `1.0.<run_number>` in `tizen-manifest.xml`, `config.xml`, the .NET assembly version, and the artifact name (`ProjectXenon-tpk-v1.0.<run_number>`), and publishes a **GitHub Release** with a generated changelog.
+Every compile via `.github/workflows/build-tpk.yml` automatically stamps the version to `1.0.<run_number>` in `tizen-manifest.xml`, the .NET assembly version, and the artifact name (`ProjectXenon-tpk-v1.0.<run_number>`), and publishes a **GitHub Release** with a generated changelog.
 
 1. Open the **Actions** tab → **Build Tizen TPK** → **Run workflow** *(only compiles when triggered manually—pushes don't build a new `.tpk`)*.
 2. Download the `.tpk` from **Releases** (or the workflow artifact).

@@ -1,7 +1,7 @@
-/* Xenon+ — 2024 Disney+ Aurora Teal Theme with M3 Expressive Surfaces */
+/* Xenon+ — Aurora Teal Theme with M3 Expressive Surfaces */
 .hub-shell,
 .player-layer {
-  /* Scope 2024 Disney+ Aurora teal palette cleanly to Xenon+ and its player overlay */
+  /* Scope Aurora teal palette cleanly to Xenon+ and its player overlay */
   --md-sys-color-primary: #5debe0;
   --md-sys-color-on-primary: #032224;
   --md-sys-color-primary-container: #0c545b;
@@ -67,7 +67,7 @@
   outline: none !important;
 }
 
-/* Fix Img 1: focus outline wraps ONLY the compact icon pill, never the whole button box */
+/* Focus ring wraps only the compact icon pill */
 .rail-btn .ico-wrap {
   width: 3.15rem;
   height: 2rem;

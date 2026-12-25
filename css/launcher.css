@@ -116,7 +116,7 @@
   grid-column: 2 / span 2;
 }
 
-/* Xenon+ — 2024 Disney+ Aurora teal & deep midnight rebrand palette */
+/* Xenon+ — Aurora teal & deep midnight palette */
 .m3-tile[data-tile="cinema"] {
   --tile-bg:
     radial-gradient(ellipse 90% 70% at 15% 105%, rgba(25, 211, 197, 0.55) 0%, rgba(12, 124, 133, 0.25) 45%, transparent 72%),
@@ -208,13 +208,6 @@
 .tile-icon-svg {
   width: 1.55rem;
   height: 1.55rem;
-  display: block;
-}
-
-.tile-icon-img {
-  width: 58%;
-  height: 48%;
-  object-fit: contain;
   display: block;
 }
 

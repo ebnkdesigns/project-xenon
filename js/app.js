@@ -111,7 +111,6 @@ window.Xenon = window.Xenon || {};
   };
 
   document.addEventListener("DOMContentLoaded", () => {
-    Xenon.keys.init();
     Xenon.focus.syncMouseFocus();
     window.addEventListener("keydown", onKeyDown, true);
 
