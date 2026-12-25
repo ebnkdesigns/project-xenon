@@ -73,11 +73,14 @@ jobs:
           {
             echo "## What's Changed"
             if [ -n "$PREV_TAG" ]; then
-              git log "${PREV_TAG}..HEAD" --pretty=format:"- %s (%h)"
+              git log --reverse --no-merges "${PREV_TAG}..HEAD" --pretty=format:"- %s (%h)"
+              echo ""
+              echo ""
+              echo "**Full Changelog**: https://github.com/${{ github.repository }}/compare/${PREV_TAG}...${TAG}"
             else
-              git log -n 20 --pretty=format:"- %s (%h)"
+              git log --reverse --no-merges -n 20 --pretty=format:"- %s (%h)"
+              echo ""
             fi
-            echo ""
           } > release_notes.md
           TPK_FILE="$(find bin/Release -name '*.tpk' | head -n 1)"
           gh release create "$TAG" "$TPK_FILE" \
