@@ -2,15 +2,23 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0-tizen</TargetFramework>
-    <SupportedOSPlatformVersion>10.0</SupportedOSPlatformVersion>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net8.0-tizen</TargetFramework>
     <RootNamespace>ProjectXenon</RootNamespace>
     <AssemblyName>ProjectXenon</AssemblyName>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <TizenPackageId>com.projectxenon.tv</TizenPackageId>
-    <TizenManifestFile>tizen-manifest.xml</TizenManifestFile>
     <TizenCreateTpkOnBuild>true</TizenCreateTpkOnBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net6.0-tizen8.0'">
+    <SupportedOSPlatformVersion>8.0</SupportedOSPlatformVersion>
+    <TizenManifestFile>tizen-manifest-tizen8.xml</TizenManifestFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' != 'net6.0-tizen8.0'">
+    <SupportedOSPlatformVersion>10.0</SupportedOSPlatformVersion>
+    <TizenManifestFile>tizen-manifest.xml</TizenManifestFile>
   </PropertyGroup>
 
   <ItemGroup>

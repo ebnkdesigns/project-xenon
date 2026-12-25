@@ -24,13 +24,14 @@ jobs:
           python3 -c "
           import re
           v = '$APP_VERSION'
-          with open('tizen-manifest.xml', 'r', encoding='utf-8') as f:
-              s = f.read()
-          s = re.sub(r'version=\"[0-9]+\.[0-9]+\.[0-9]+\"', f'version=\"{v}\"', s, count=1)
-          with open('tizen-manifest.xml', 'w', encoding='utf-8') as f:
-              f.write(s)
+          for manifest in ('tizen-manifest.xml', 'tizen-manifest-tizen8.xml'):
+              with open(manifest, 'r', encoding='utf-8') as f:
+                  s = f.read()
+              s = re.sub(r'version=\"[0-9]+\.[0-9]+\.[0-9]+\"', f'version=\"{v}\"', s, count=1)
+              with open(manifest, 'w', encoding='utf-8') as f:
+                  f.write(s)
           "
-          grep -n 'version=' tizen-manifest.xml
+          grep -n 'version=' tizen-manifest.xml tizen-manifest-tizen8.xml
 
       - name: Setup .NET 8 SDK
         uses: actions/setup-dotnet@v4
@@ -50,18 +51,27 @@ jobs:
           cp -r css js assets shared/res/web/
           cp assets/icon.png shared/res/xenon.png
 
-      - name: Restore & build unsigned .tpk
+      - name: Restore & build unsigned .tpk (Tizen 10+ and Tizen 8-9)
         run: |
-          dotnet restore Xenon.csproj
-          dotnet build Xenon.csproj -c Release --no-restore -p:Version="$APP_VERSION"
+          mkdir -p out-tpk
+          echo "=== Building Tizen 10+ (net8.0-tizen) ==="
+          dotnet restore Xenon.csproj -p:TargetFramework=net8.0-tizen
+          dotnet build Xenon.csproj -c Release --no-restore -p:TargetFramework=net8.0-tizen -p:Version="$APP_VERSION"
+          TPK_10="$(find bin/Release/net8.0-tizen -name '*.tpk' | head -n 1)"
+          cp "$TPK_10" "out-tpk/com.projectxenon.tv-${APP_VERSION}.tpk"
 
-      - name: Upload .tpk artifact
+          echo "=== Building Tizen 8-9 (net6.0-tizen8.0) ==="
+          dotnet restore Xenon.csproj -p:TargetFramework=net6.0-tizen8.0
+          dotnet build Xenon.csproj -c Release --no-restore -p:TargetFramework=net6.0-tizen8.0 -p:Version="$APP_VERSION"
+          TPK_8="$(find bin/Release/net6.0-tizen8.0 -name '*.tpk' | head -n 1)"
+          cp "$TPK_8" "out-tpk/com.projectxenon.tv-${APP_VERSION}-tizen8.tpk"
+          ls -lh out-tpk
+
+      - name: Upload .tpk artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ProjectXenon-tpk-v${{ env.APP_VERSION }}
-          path: |
-            **/bin/Release/**/*.tpk
-            **/bin/Debug/**/*.tpk
+          path: out-tpk/*.tpk
 
       - name: Publish GitHub Release with changelog
         env:
@@ -81,8 +91,7 @@ jobs:
               echo ""
             fi
           } > release_notes.md
-          TPK_FILE="$(find bin/Release -name '*.tpk' | head -n 1)"
-          gh release create "$TAG" "$TPK_FILE" \
+          gh release create "$TAG" out-tpk/*.tpk \
             --title "Xenon $TAG" \
             --notes-file release_notes.md \
             --target "${{ github.sha }}"
