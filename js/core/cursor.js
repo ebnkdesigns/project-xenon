@@ -33,7 +33,7 @@ window.Xenon = window.Xenon || {};
     const el = node();
     if (!el) return;
     if (instant) el.style.transition = "none";
-    el.style.transform = `translate3d(${Math.round(x - 7)}px, ${Math.round(y - 3)}px, 0)`;
+    el.style.transform = `translate3d(${Math.round(x - 3)}px, ${Math.round(y - 2)}px, 0)`;
     if (instant) {
       // Force layout so the next move glides smoothly instead of snapping
       void el.offsetWidth;

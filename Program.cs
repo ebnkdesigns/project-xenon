@@ -25,8 +25,8 @@ namespace ProjectXenon
         private ImageView _cursorView;
         private string _homeUrl;
 
-        private const int CursorHotspotX = 7;
-        private const int CursorHotspotY = 3;
+        private const int CursorHotspotX = 3;
+        private const int CursorHotspotY = 2;
 
         private bool _isExternalSite;
         private bool _cursorEnabled;
@@ -89,11 +89,13 @@ namespace ProjectXenon
 
             window.Add(_webView);
 
-            var cursorPath = System.IO.Path.Combine(resDir, "web", "assets", "cursor-macos.png");
+            var cursorPath = System.IO.Path.Combine(resDir, "web", "assets", "cursor.svg");
             _cursorView = new ImageView
             {
-                Size2D = new Size2D(30, 30),
+                Size2D = new Size2D(22, 22),
                 Position2D = new Position2D(_cursorX - CursorHotspotX, _cursorY - CursorHotspotY),
+                DesiredWidth = 44,
+                DesiredHeight = 44,
                 ResourceUrl = cursorPath,
                 Sensitive = false
             };
