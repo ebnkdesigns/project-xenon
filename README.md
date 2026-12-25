@@ -9,7 +9,7 @@
 [![Build Tizen TPK](https://github.com/ebnkdesigns/project-xenon/actions/workflows/build-tpk.yml/badge.svg)](https://github.com/ebnkdesigns/project-xenon/actions/workflows/build-tpk.yml)
 ![Platform](https://img.shields.io/badge/platform-Samsung%20Tizen%20TV-00a8e1)
 ![Package](https://img.shields.io/badge/package-.tpk%20%28.NET%208%29-0c545b)
-![License](https://img.shields.io/badge/license-MITNC--1.0%20%28modified%29-1b5e3c)
+![License](https://img.shields.io/badge/license-MIT-1b5e3c)
 
 </div>
 
@@ -97,8 +97,17 @@ Open `http://127.0.0.1:8080` and navigate with **Arrow keys**, **Enter**, **Esc*
 
 ---
 
+## Credits
+
+- **Catflix** — [catflix.mov/tv](https://catflix.mov/tv)
+- **Atlantic** — [atlantic.bz/tv](https://atlantic.bz/tv)
+- **CueBox** — [cuebox.tv](https://cuebox.tv/)
+- **Vidarium**, **Vidy**, and **CineLite** — embedded players used in **Xenon+**
+- **TMDB** & **AniList** — metadata and artwork
+- **Font Awesome Free 6.7.2** — bundled icons
+
+---
+
 ## License
 
-Licensed under a modified **MIT + NO CLAUDE License (MITNC-1.0)** based on [`the-shop/mitnc` v1.1](https://github.com/the-shop/mitnc/tree/v1.1/versions/MITNC-1.0), extended to also exclude **OpenAI / ChatGPT** — see [LICENSE](LICENSE).
-
-*(Source-available license, not an OSI-approved open-source license.)*
+Licensed under the **MIT License** — see [LICENSE](LICENSE). Copies and derivatives must retain the original copyright and permission notice.
