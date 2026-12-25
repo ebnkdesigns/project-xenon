@@ -70,9 +70,20 @@ Xenon.views = Xenon.views || {};
         addons.forEach((addon, idx) => {
           const isWide = addons.length === 1 || (addons.length === 3 && idx === 2);
           const spanBoth = addons.length === 1;
-          const iconNode = addon.icon === "cat-head"
-            ? el("div", { class: "tile-icon", html: CAT_HEAD_SVG })
-            : el("div", { class: "tile-icon" }, [el("i", { class: addon.icon || "fa-solid fa-tv" })]);
+          let iconNode;
+          if (addon.iconUrl) {
+            const img = el("img", { class: "tile-icon-img", src: addon.iconUrl, alt: "" });
+            const wrap = el("div", { class: "tile-icon" }, [img]);
+            img.onerror = () => {
+              Xenon.dom.clear(wrap);
+              wrap.appendChild(el("i", { class: addon.icon || "fa-solid fa-tv" }));
+            };
+            iconNode = wrap;
+          } else if (addon.icon === "cat-head") {
+            iconNode = el("div", { class: "tile-icon", html: CAT_HEAD_SVG });
+          } else {
+            iconNode = el("div", { class: "tile-icon" }, [el("i", { class: addon.icon || "fa-solid fa-tv" })]);
+          }
 
           const tile = el("button", {
             class: `m3-tile ${isWide ? "wide" : ""}`,

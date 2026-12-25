@@ -79,6 +79,7 @@ Xenon shows tag pills in the bundle picker and installed lists so users immediat
 | `zoom` | No | Native WebView zoom factor (default `1.0`). |
 | `cursorMode` | No | `"off"`, `"on"`, or `"outside-tv"` (turns cursor on automatically when leaving `/tv/`). |
 | `icon` | No | Any bundled Font Awesome 6 class (e.g. `"fa-solid fa-film"`) or `"cat-head"`. |
+| `iconUrl` | No | Optional custom logo URL (relative to the addon JSON or absolute `http(s)://`, e.g. `"../assets/logo.svg"`). Falls back to `icon` if offline. |
 | `tier` | No | `"free"`, `"freemium"`, or `"paid"`. |
 | `tags` | No | Array of lowercase tags (see [Standard Tags](#standard-tags)). |
 | `theme` | No | Launcher tile colors: `bg`, `fg`, `sub`, `chipBg`, `chipFg`, `ring`. |

@@ -13,6 +13,16 @@ Xenon.views = Xenon.views || {};
     return "ext-tag";
   }
 
+  function formatTagLabel(tag) {
+    const t = String(tag || "").trim().toLowerCase();
+    if (t === "tv support") return "TV Support";
+    if (t === "uses cursor") return "Uses Cursor";
+    if (t === "free") return "Free";
+    if (t === "freemium") return "Freemium";
+    if (t === "paid") return "Paid";
+    return t.replace(/\btv\b/g, "TV").replace(/\b\w/g, (ch) => ch.toUpperCase());
+  }
+
   function makeTagRow(item, isAddon) {
     const { el } = Xenon.dom;
     const raw = Array.isArray(item.tags) ? item.tags : [];
@@ -24,7 +34,7 @@ Xenon.views = Xenon.views || {};
       const ib = priority.indexOf(String(b).toLowerCase());
       return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
     }).slice(0, 5);
-    return el("div", { class: "ext-tags" }, sorted.map((t) => el("span", { class: tagClass(t), text: t })));
+    return el("div", { class: "ext-tags" }, sorted.map((t) => el("span", { class: tagClass(t), text: formatTagLabel(t) })));
   }
 
   function makeSwitch(checked, onChange) {

@@ -69,6 +69,7 @@ window.Xenon = window.Xenon || {};
     const kind = data.kind === "tv" ? "tv" : "page";
     const mode = data.cursorMode === "on" || data.cursorMode === "outside-tv" ? data.cursorMode : "off";
     const tier = data.tier === "paid" || data.tier === "freemium" || data.tier === "free" ? data.tier : "";
+    const resolvedIconUrl = data.iconUrl ? resolveUrl(String(data.iconUrl), sourceUrl) : "";
     return {
       id: String(data.id),
       name: String(data.name),
@@ -82,6 +83,7 @@ window.Xenon = window.Xenon || {};
       zoom: Number(data.zoom) > 0 ? Number(data.zoom) : 1,
       cursorMode: mode,
       icon: String(data.icon || "fa-solid fa-globe"),
+      iconUrl: isValidHttpUrl(resolvedIconUrl) ? resolvedIconUrl : "",
       tier,
       tags: normalizeTags(data.tags, { kind, cursorMode: mode, tier }),
       languages: Array.isArray(data.languages) ? data.languages.map(String) : [],
