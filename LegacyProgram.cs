@@ -67,7 +67,7 @@ namespace ProjectXenon
             {
                 Color = new Color(15, 23, 30)
             };
-            _bg.SetSizeHintWeight(1.0, 1.0);
+            _bg.SetWeight(1.0, 1.0);
             _window.AddResizeObject(_bg);
             _bg.Show();
 
@@ -84,7 +84,7 @@ namespace ProjectXenon
             settings.LoadImageAutomatically = true;
             settings.ForceZoom = true;
 
-            _webView.SetSizeHintWeight(1.0, 1.0);
+            _webView.SetWeight(1.0, 1.0);
             _window.AddResizeObject(_webView);
             _webView.AddJavaScriptMessageHandler("xenonBridge", OnBridgeMessage);
             _webView.UrlChanged += OnUrlChanged;
@@ -149,7 +149,7 @@ namespace ProjectXenon
             _activeZoom = 1.0;
             _activeCursorMode = "off";
             SetCursorEnabled(false, false);
-            _webView.SetScale(1.0, new Point(0, 0));
+            _webView.SetScale(1.0, new Point { X = 0, Y = 0 });
             _webView.LoadUrl(_homeUrl);
             _webView.SetFocus(true);
         }
@@ -165,7 +165,7 @@ namespace ProjectXenon
             _cursorX = _screenW / 2;
             _cursorY = _screenH / 2;
 
-            _webView.SetScale(_activeZoom, new Point(0, 0));
+            _webView.SetScale(_activeZoom, new Point { X = 0, Y = 0 });
             _webView.LoadUrl(url);
             _webView.SetFocus(true);
             ApplyCursorRule(url);
@@ -234,7 +234,7 @@ namespace ProjectXenon
             var url = _webView.Url;
             if (!_isExternalSite)
             {
-                _webView.SetScale(1.0, new Point(0, 0));
+                _webView.SetScale(1.0, new Point { X = 0, Y = 0 });
                 return;
             }
 
@@ -242,7 +242,7 @@ namespace ProjectXenon
             {
                 if (Math.Abs(_activeZoom - 1.0) > 0.01)
                 {
-                    _webView.SetScale(_activeZoom, new Point(0, 0));
+                    _webView.SetScale(_activeZoom, new Point { X = 0, Y = 0 });
                 }
                 ApplyCursorRule(url);
                 InjectColorKeyPopup(_hintSec);
@@ -326,8 +326,8 @@ namespace ProjectXenon
 
             var scrollEdge = (int)Math.Round(60 * _dpiScale);
             var scrollStep = (int)Math.Round(80 * _dpiScale);
-            if (_cursorY >= _screenH - scrollEdge && dirY > 0) _webView.ScrollBy(new Point(0, scrollStep));
-            if (_cursorY <= scrollEdge && dirY < 0) _webView.ScrollBy(new Point(0, -scrollStep));
+            if (_cursorY >= _screenH - scrollEdge && dirY > 0) _webView.ScrollBy(new Point { X = 0, Y = scrollStep });
+            if (_cursorY <= scrollEdge && dirY < 0) _webView.ScrollBy(new Point { X = 0, Y = -scrollStep });
 
             if ((nowTicks - _lastHoverEvalTicks) < TimeSpan.TicksPerMillisecond * 60) return;
             _lastHoverEvalTicks = nowTicks;

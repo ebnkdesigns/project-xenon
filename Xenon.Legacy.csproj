@@ -13,7 +13,6 @@
 
   <ItemGroup>
     <Compile Include="LegacyProgram.cs" />
-    <PackageReference Include="Tizen.NET" Version="6.0.0.14995" />
     <TizenResource Include="shared\res\**\*" />
   </ItemGroup>
 

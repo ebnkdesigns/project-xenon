@@ -64,7 +64,11 @@ namespace ProjectXenon
             var indexPath = System.IO.Path.Combine(resDir, "web", "index.html");
             _homeUrl = new Uri(indexPath).AbsoluteUri;
 
+#if NET8_0_OR_GREATER
+            var window = Window.Default;
+#else
             var window = Window.Instance;
+#endif
             window.BackgroundColor = BgColor;
             window.KeyEvent += OnWindowKeyEvent;
             window.Resized += OnWindowResized;
