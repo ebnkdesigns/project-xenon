@@ -1,0 +1,20 @@
+<Project Sdk="Tizen.NET.Sdk/1.1.9">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>tizen60</TargetFramework>
+    <RootNamespace>ProjectXenon</RootNamespace>
+    <AssemblyName>ProjectXenon</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TizenPackageId>com.projectxenon.tv</TizenPackageId>
+    <TizenManifestFile>tizen-manifest-tizen55.xml</TizenManifestFile>
+    <TizenCreateTpkOnBuild>true</TizenCreateTpkOnBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="LegacyProgram.cs" />
+    <PackageReference Include="Tizen.NET" Version="6.0.0.14995" />
+    <TizenResource Include="shared\res\**\*" />
+  </ItemGroup>
+
+</Project>

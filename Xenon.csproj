@@ -7,6 +7,7 @@
     <AssemblyName>ProjectXenon</AssemblyName>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <TizenPackageId>com.projectxenon.tv</TizenPackageId>
     <TizenCreateTpkOnBuild>true</TizenCreateTpkOnBuild>
   </PropertyGroup>
@@ -22,6 +23,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="Program.cs" />
     <TizenResource Include="shared\res\**\*" />
   </ItemGroup>
 

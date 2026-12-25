@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages"
+          api-version="6"
+          package="com.projectxenon.tv"
+          version="1.0.0">
+  <profile name="tv-samsung"/>
+  <ui-application appid="com.projectxenon.tv"
+                  exec="ProjectXenon.dll"
+                  type="dotnet"
+                  multiple="false"
+                  taskmanage="true"
+                  nodisplay="false"
+                  launch_mode="single">
+    <label>Xenon</label>
+    <icon>xenon.png</icon>
+    <metadata key="http://tizen.org/metadata/prefer_dotnet_aot" value="true"/>
+    <metadata key="http://samsung.com/tv/metadata/devel.api.version" value="5.5"/>
+  </ui-application>
+
+  <privileges>
+    <privilege>http://tizen.org/privilege/internet</privilege>
+    <privilege>http://tizen.org/privilege/display</privilege>
+    <privilege>http://tizen.org/privilege/tv.inputdevice</privilege>
+    <privilege>http://tizen.org/privilege/mediastorage</privilege>
+  </privileges>
+
+  <feature name="http://tizen.org/feature/screen.size.normal.1080.1920">true</feature>
+</manifest>

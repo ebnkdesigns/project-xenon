@@ -24,14 +24,14 @@ jobs:
           python3 -c "
           import re
           v = '$APP_VERSION'
-          for manifest in ('tizen-manifest.xml', 'tizen-manifest-tizen8.xml'):
+          for manifest in ('tizen-manifest.xml', 'tizen-manifest-tizen8.xml', 'tizen-manifest-tizen55.xml'):
               with open(manifest, 'r', encoding='utf-8') as f:
                   s = f.read()
               s = re.sub(r'version=\"[0-9]+\.[0-9]+\.[0-9]+\"', f'version=\"{v}\"', s, count=1)
               with open(manifest, 'w', encoding='utf-8') as f:
                   f.write(s)
           "
-          grep -n 'version=' tizen-manifest.xml tizen-manifest-tizen8.xml
+          grep -n 'version=' tizen-manifest.xml tizen-manifest-tizen8.xml tizen-manifest-tizen55.xml
 
       - name: Setup .NET 8 SDK
         uses: actions/setup-dotnet@v4
@@ -51,7 +51,7 @@ jobs:
           cp -r css js assets shared/res/web/
           cp assets/icon.png shared/res/xenon.png
 
-      - name: Restore & build unsigned .tpk (Tizen 10+ and Tizen 8-9)
+      - name: Restore & build unsigned .tpk (Tizen 10+, Tizen 8-9, and Tizen 5.5-7.0)
         run: |
           mkdir -p out-tpk
           echo "=== Building Tizen 10+ (net8.0-tizen) ==="
@@ -65,6 +65,12 @@ jobs:
           dotnet build Xenon.csproj -c Release --no-restore -p:TargetFramework=net6.0-tizen8.0 -p:Version="$APP_VERSION"
           TPK_8="$(find bin/Release/net6.0-tizen8.0 -name '*.tpk' | head -n 1)"
           cp "$TPK_8" "out-tpk/com.projectxenon.tv-${APP_VERSION}-tizen8.tpk"
+
+          echo "=== Building Tizen 5.5-7.0 (tizen60 / ElmSharp + Tizen.WebView) ==="
+          dotnet restore Xenon.Legacy.csproj
+          dotnet build Xenon.Legacy.csproj -c Release --no-restore -p:Version="$APP_VERSION"
+          TPK_55="$(find bin/Release/tizen60 -name '*.tpk' | head -n 1)"
+          cp "$TPK_55" "out-tpk/com.projectxenon.tv-${APP_VERSION}-tizen55.tpk"
           ls -lh out-tpk
 
       - name: Upload .tpk artifacts
