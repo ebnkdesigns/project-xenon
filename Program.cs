@@ -25,7 +25,7 @@ namespace ProjectXenon
         private ImageView _cursorView;
         private string _homeUrl;
 
-        private const int CursorHotspotX = 4;
+        private const int CursorHotspotX = 7;
         private const int CursorHotspotY = 3;
 
         private bool _isExternalSite;
@@ -38,8 +38,8 @@ namespace ProjectXenon
         private int _screenH = 1080;
         private int _cursorX = 960;
         private int _cursorY = 540;
-        private const int CursorStep = 14;
-        private const int MaxCursorStep = 26;
+        private const int CursorStep = 8;
+        private const int MaxCursorStep = 16;
         private Animation _cursorAnim;
         private int _lastCursorDirX;
         private int _lastCursorDirY;
@@ -92,7 +92,7 @@ namespace ProjectXenon
             var cursorPath = System.IO.Path.Combine(resDir, "web", "assets", "cursor-macos.png");
             _cursorView = new ImageView
             {
-                Size2D = new Size2D(28, 36),
+                Size2D = new Size2D(30, 30),
                 Position2D = new Position2D(_cursorX - CursorHotspotX, _cursorY - CursorHotspotY),
                 ResourceUrl = cursorPath,
                 Sensitive = false
@@ -280,7 +280,7 @@ namespace ProjectXenon
             var elapsedMs = (nowTicks - _lastCursorMoveTicks) / TimeSpan.TicksPerMillisecond;
             if (dirX == _lastCursorDirX && dirY == _lastCursorDirY && elapsedMs < 240)
             {
-                _cursorStreak = Math.Min(6, _cursorStreak + 1);
+                _cursorStreak = Math.Min(8, _cursorStreak + 1);
             }
             else
             {
@@ -290,7 +290,7 @@ namespace ProjectXenon
             _lastCursorDirY = dirY;
             _lastCursorMoveTicks = nowTicks;
 
-            var step = Math.Min(MaxCursorStep, CursorStep + _cursorStreak * 2);
+            var step = Math.Min(MaxCursorStep, CursorStep + _cursorStreak);
             _cursorX = Math.Max(8, Math.Min(_screenW - 8, _cursorX + dirX * step));
             _cursorY = Math.Max(8, Math.Min(_screenH - 8, _cursorY + dirY * step));
 

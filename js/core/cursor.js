@@ -10,8 +10,8 @@ window.Xenon = window.Xenon || {};
   let lastMoveAt = 0;
   let streak = 0;
 
-  const BASE_STEP = 14;
-  const MAX_STEP = 24;
+  const BASE_STEP = 8;
+  const MAX_STEP = 16;
 
   function node() {
     return document.getElementById("virtual-cursor");
@@ -33,7 +33,7 @@ window.Xenon = window.Xenon || {};
     const el = node();
     if (!el) return;
     if (instant) el.style.transition = "none";
-    el.style.transform = `translate3d(${Math.round(x - 4)}px, ${Math.round(y - 3)}px, 0)`;
+    el.style.transform = `translate3d(${Math.round(x - 7)}px, ${Math.round(y - 3)}px, 0)`;
     if (instant) {
       // Force layout so the next move glides smoothly instead of snapping
       void el.offsetWidth;
@@ -85,14 +85,14 @@ window.Xenon = window.Xenon || {};
       if (!enabled) return false;
       const now = Date.now();
       if (dir === lastDir && now - lastMoveAt < 240) {
-        streak = Math.min(5, streak + 1);
+        streak = Math.min(8, streak + 1);
       } else {
         streak = 0;
       }
       lastDir = dir;
       lastMoveAt = now;
 
-      const step = Math.min(MAX_STEP, BASE_STEP + streak * 2);
+      const step = Math.min(MAX_STEP, BASE_STEP + streak);
       if (dir === "left") x -= step;
       if (dir === "right") x += step;
       if (dir === "up") y -= step;
