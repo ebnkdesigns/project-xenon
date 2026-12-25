@@ -4,7 +4,7 @@
 
 # Xenon
 
-**A Samsung Tizen TV media hub & web portal host with user-installed addon and player bundles.**
+**Remote-first Samsung TV media hub with a customizable bento launcher, TMDB library, smooth TV cursor, and user-added addons.**
 
 [![Build Tizen TPK](https://github.com/ebnkdesigns/project-xenon/actions/workflows/build-tpk.yml/badge.svg)](https://github.com/ebnkdesigns/project-xenon/actions/workflows/build-tpk.yml)
 ![Platform](https://img.shields.io/badge/platform-Samsung%20Tizen%20TV-00a8e1)

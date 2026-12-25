@@ -32,7 +32,7 @@
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
   color: #f2f5f7;
-  font-size: 0.9rem;
+  font-size: 1.08rem;
   font-weight: 600;
   z-index: 9600;
   pointer-events: none;
@@ -106,7 +106,7 @@
 
 .player-status-overlay h3 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.65rem;
   font-weight: 700;
 }
 
@@ -166,7 +166,7 @@
 }
 
 .player-title {
-  font-size: 1.05rem;
+  font-size: 1.2rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;

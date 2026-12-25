@@ -51,7 +51,7 @@
 }
 
 .launcher-wordmark {
-  font-size: 1.55rem;
+  font-size: 1.85rem;
   font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--md-sys-color-on-surface);
@@ -64,11 +64,11 @@
 }
 
 .clock-pill {
-  padding: 0.5rem 1.05rem;
+  padding: 0.55rem 1.15rem;
   border-radius: var(--md-shape-full);
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
-  font-size: 1.05rem;
+  font-size: 1.2rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
@@ -229,15 +229,15 @@
 }
 
 .tile-arrow {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.65rem;
+  height: 2.65rem;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.12);
   color: var(--tile-fg);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.95rem;
+  font-size: 1.08rem;
   opacity: 0.72;
   transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), opacity 140ms ease;
 }
@@ -254,13 +254,13 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.42rem;
   min-width: 0;
 }
 
 .tile-text h2 {
   margin: 0;
-  font-size: 2rem;
+  font-size: 2.5rem;
   font-weight: 700;
   letter-spacing: -0.028em;
   line-height: 1.08;
@@ -270,24 +270,28 @@
 }
 
 .m3-tile.featured .tile-text h2 {
-  font-size: 3.1rem;
+  font-size: 3.4rem;
 }
 
 .tile-wordmark {
   display: block;
-  width: min(17rem, 84%);
+  width: min(17.5rem, 84%);
   height: auto;
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.5rem;
 }
 
 .tile-text span {
-  font-size: 0.95rem;
+  font-size: 1.22rem;
   line-height: 1.28;
   color: var(--tile-sub);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.m3-tile.featured .tile-text span {
+  font-size: 1.26rem;
 }
 
 /* Settings — Compact 2-column M3 Expressive layout so nothing clips at 1080p */
@@ -300,7 +304,7 @@
 }
 
 .settings-inner {
-  max-width: 72rem;
+  max-width: 78rem;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -335,7 +339,7 @@
 
 .settings-header h1 {
   margin: 0;
-  font-size: 1.95rem;
+  font-size: 2.2rem;
   font-weight: 700;
   letter-spacing: -0.025em;
 }
@@ -351,8 +355,8 @@
 
 .settings-group-title {
   margin: 0;
-  padding: 0.75rem 1.15rem 0.35rem;
-  font-size: 0.84rem;
+  padding: 0.7rem 1.15rem 0.35rem;
+  font-size: 0.98rem;
   font-weight: 700;
   color: var(--md-sys-color-primary);
 }
@@ -375,27 +379,27 @@
 
 .settings-row-text strong {
   display: block;
-  font-size: 1rem;
+  font-size: 1.16rem;
   font-weight: 600;
   color: var(--md-sys-color-on-surface);
 }
 
 .settings-row-text span {
   display: block;
-  font-size: 0.84rem;
+  font-size: 0.98rem;
   color: var(--md-sys-color-on-surface-variant);
-  margin-top: 0.15rem;
+  margin-top: 0.18rem;
 }
 
 .m3-input {
   width: 100%;
-  min-height: 3rem;
+  min-height: 3.1rem;
   padding: 0.75rem 1.15rem;
   border-radius: var(--md-shape-md);
   border: 1px solid var(--md-sys-color-outline-variant);
   background: var(--md-sys-color-surface-container-lowest);
   color: var(--md-sys-color-on-surface);
-  font-size: 0.95rem;
+  font-size: 1.06rem;
 }
 
 .m3-input:focus {
@@ -452,28 +456,28 @@
 .ext-option-desc {
   color: var(--md-sys-color-on-surface-variant);
   font-weight: 400;
-  font-size: 0.82rem;
+  font-size: 0.96rem;
   line-height: 1.3;
 }
 
 .ext-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-top: 0.28rem;
+  gap: 0.42rem;
+  margin-top: 0.35rem;
 }
 
 .ext-tag {
   display: inline-flex;
   align-items: center;
-  padding: 0.14rem 0.56rem;
+  padding: 0.18rem 0.68rem;
   border-radius: var(--md-shape-full);
   background: rgba(255, 255, 255, 0.09);
   color: var(--md-sys-color-on-surface-variant);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 0.7rem;
+  font-size: 0.86rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   line-height: 1.35;
 }
 
@@ -510,7 +514,7 @@
 /* Scrollable bento when user enables more than 3 addons */
 .launcher-bento.launcher-bento-many {
   grid-template-columns: 1.25fr repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(11.5rem, 1fr);
+  grid-auto-rows: minmax(12.2rem, 1fr);
   overflow-y: auto;
   overflow-x: hidden;
   padding: 1.15rem 1.25rem 1.45rem;
@@ -522,17 +526,17 @@
   grid-row: 1 / span 2;
 }
 .launcher-bento.launcher-bento-many .m3-tile {
-  padding: 1.4rem 1.6rem;
+  padding: 1.5rem 1.75rem;
 }
 .launcher-bento.launcher-bento-many .m3-tile:hover,
 .launcher-bento.launcher-bento-many .m3-tile.is-focused {
   transform: scale(1.018);
 }
 .launcher-bento.launcher-bento-many .m3-tile .tile-text h2 {
-  font-size: 1.55rem;
+  font-size: 2.05rem;
 }
 .launcher-bento.launcher-bento-many .m3-tile .tile-text span {
-  font-size: 0.85rem;
+  font-size: 1.1rem;
 }
 
 /* Only stack vertically on portrait / narrow square displays — NEVER on 16:9 TVs reporting 960x540 (DPR=2) */
