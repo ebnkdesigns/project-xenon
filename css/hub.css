@@ -60,6 +60,7 @@
   color: var(--md-sys-color-on-surface-variant);
   font-size: 0.8rem;
   font-weight: 600;
+  font-variation-settings: "ROND" 80, "GRAD" 0;
   outline: none !important;
   line-height: 1.1;
 }
@@ -79,6 +80,7 @@
 
 .rail-btn.active {
   color: #f4ffff;
+  font-variation-settings: "ROND" 100, "GRAD" 45;
 }
 
 .rail-btn.active .ico-wrap {
@@ -209,6 +211,7 @@
   font-size: 1.02rem;
   color: var(--md-sys-color-on-surface-variant);
   font-weight: 600;
+  font-variation-settings: "ROND" 80, "wdth" 104;
 }
 
 .hero-meta .meta-pill {
@@ -225,16 +228,18 @@
 
 .hero-title {
   margin: 0;
-  font-size: 3.35rem;
-  font-weight: 800;
-  letter-spacing: -0.032em;
-  line-height: 1.03;
+  font-size: 3.45rem;
+  font-weight: 840;
+  font-variation-settings: "ROND" 95, "wdth" 114, "opsz" 72;
+  letter-spacing: -0.028em;
+  line-height: 1.02;
 }
 
 .hero-tagline {
   margin: -0.15rem 0 0;
   color: #8bf5ec;
-  font-style: italic;
+  font-style: normal;
+  font-variation-settings: "slnt" -8, "ROND" 80;
   font-size: 1.08rem;
 }
 
@@ -280,9 +285,10 @@
 
 .row-header h2 {
   margin: 0;
-  font-size: 1.55rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 1.58rem;
+  font-weight: 760;
+  font-variation-settings: "ROND" 85, "wdth" 108, "opsz" 30;
+  letter-spacing: -0.018em;
 }
 
 .row-header-hint {
@@ -450,7 +456,8 @@
   display: block;
   width: 100%;
   font-size: 1.02rem;
-  font-weight: 600;
+  font-weight: 640;
+  font-variation-settings: "ROND" 65;
   color: var(--md-sys-color-on-surface);
   white-space: nowrap;
   overflow: hidden;
@@ -498,9 +505,10 @@
 
 .subpage-header h1 {
   margin: 0;
-  font-size: 2.25rem;
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  font-size: 2.3rem;
+  font-weight: 820;
+  font-variation-settings: "ROND" 92, "wdth" 112, "opsz" 46;
+  letter-spacing: -0.022em;
 }
 
 .search-bar {
@@ -623,9 +631,10 @@
 
 .detail-info h1 {
   margin: 0.3rem 0 0.45rem;
-  font-size: 2.85rem;
-  font-weight: 800;
-  letter-spacing: -0.028em;
+  font-size: 2.95rem;
+  font-weight: 820;
+  font-variation-settings: "ROND" 92, "wdth" 112, "opsz" 60;
+  letter-spacing: -0.025em;
 }
 
 .detail-info p.overview {
@@ -642,8 +651,9 @@
 
 .detail-section h2 {
   margin: 0 0 1rem;
-  font-size: 1.35rem;
-  font-weight: 800;
+  font-size: 1.38rem;
+  font-weight: 760;
+  font-variation-settings: "ROND" 80, "wdth" 106;
 }
 
 .episode-list {
@@ -700,7 +710,8 @@
 .episode-meta h4 {
   margin: 0 0 0.25rem;
   font-size: 1.06rem;
-  font-weight: 600;
+  font-weight: 680;
+  font-variation-settings: "ROND" 80, "wdth" 104;
 }
 
 .episode-meta p {
@@ -777,7 +788,8 @@
   display: block;
   width: 100%;
   font-size: 0.92rem;
-  font-weight: 600;
+  font-weight: 660;
+  font-variation-settings: "ROND" 75;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

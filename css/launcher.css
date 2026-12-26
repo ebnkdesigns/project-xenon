@@ -19,40 +19,6 @@
   z-index: 2;
 }
 
-.launcher-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-.launcher-logo {
-  width: 2.9rem;
-  height: 2.9rem;
-  border-radius: 0.78rem;
-  border: 1.5px solid rgba(255, 255, 255, 0.24);
-  background: #04101c;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  padding: 0;
-  flex-shrink: 0;
-}
-
-.launcher-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.launcher-wordmark {
-  font-size: 1.85rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--md-sys-color-on-surface);
-}
-
 .launcher-top-right {
   display: flex;
   align-items: center;
@@ -60,12 +26,14 @@
 }
 
 .clock-pill {
-  padding: 0.55rem 1.15rem;
+  padding: 0.56rem 1.35rem;
   border-radius: var(--md-shape-full);
-  background: var(--md-sys-color-surface-container-high);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.06) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: var(--md-sys-color-on-surface);
-  font-size: 1.2rem;
-  font-weight: 600;
+  font-size: 1.48rem;
+  font-weight: 680;
+  font-variation-settings: "ROND" 100, "wdth" 112, "opsz" 28;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
 }
@@ -258,10 +226,11 @@
 
 .tile-text h2 {
   margin: 0;
-  font-size: 2.5rem;
-  font-weight: 700;
-  letter-spacing: -0.028em;
-  line-height: 1.08;
+  font-size: 2.55rem;
+  font-weight: 760;
+  font-variation-settings: "ROND" 88, "wdth" 108, "opsz" 48;
+  letter-spacing: -0.025em;
+  line-height: 1.06;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -284,6 +253,7 @@
   line-height: 1.28;
   color: var(--tile-sub);
   font-weight: 500;
+  font-variation-settings: "ROND" 45;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -342,9 +312,10 @@
 
 .settings-header h1 {
   margin: 0;
-  font-size: 2.2rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-size: 2.25rem;
+  font-weight: 780;
+  font-variation-settings: "ROND" 90, "wdth" 110, "opsz" 42;
+  letter-spacing: -0.022em;
 }
 
 .settings-group {

@@ -75,12 +75,19 @@ html, body {
   background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
   font-family: var(--md-font);
+  font-optical-sizing: auto;
+  font-variation-settings: "ROND" 24;
   -webkit-font-smoothing: antialiased;
   user-select: none;
 }
 
 body {
   font-size: 1rem;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--md-font);
+  font-variation-settings: "ROND" 65;
 }
 
 .app-root,
@@ -98,12 +105,19 @@ body {
 button,
 input,
 select,
+textarea,
 a,
 [data-focusable] {
-  font: inherit;
+  font-family: var(--md-font);
+  font-size: inherit;
   color: inherit;
   outline: none !important;
   -webkit-tap-highlight-color: transparent;
+}
+
+input::placeholder,
+textarea::placeholder {
+  font-family: var(--md-font);
 }
 
 button:focus,
@@ -141,14 +155,16 @@ select:focus-visible,
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
   font-size: 1.02rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: 620;
+  font-variation-settings: "ROND" 80, "GRAD" 0;
+  letter-spacing: 0.005em;
 }
 
 .m3-btn:hover,
 .m3-btn.is-focused {
   transform: scale(1.04);
   background: var(--md-sys-color-surface-container-highest);
+  font-variation-settings: "ROND" 100, "GRAD" 40;
 }
 
 .m3-btn-filled {
@@ -326,6 +342,7 @@ select:focus-visible,
   color: var(--md-sys-color-on-surface-variant);
   font-size: 0.98rem;
   font-weight: 600;
+  font-variation-settings: "ROND" 75, "GRAD" 0;
 }
 
 .m3-chip.active {
@@ -333,6 +350,7 @@ select:focus-visible,
   border-color: transparent;
   color: var(--md-sys-color-on-secondary-container);
   border-radius: var(--md-shape-full);
+  font-variation-settings: "ROND" 100, "GRAD" 25;
 }
 
 .m3-chip:hover,
@@ -416,7 +434,8 @@ select:focus-visible,
   background: #e6e1e9;
   color: #1c1b1f;
   font-size: 1.05rem;
-  font-weight: 600;
+  font-weight: 640;
+  font-variation-settings: "ROND" 85;
   border: 1px solid rgba(255, 255, 255, 0.2);
   max-width: 34rem;
   text-align: center;

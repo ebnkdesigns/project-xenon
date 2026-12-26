@@ -147,12 +147,8 @@ Xenon.views = Xenon.views || {};
 
       const root = el("div", { class: "launcher" }, [
         el("header", { class: "launcher-top" }, [
-          el("div", { class: "launcher-brand" }, [
-            el("div", { class: "launcher-logo" }, [el("img", { src: "assets/icon.png", alt: "Xenon" })]),
-            el("div", { class: "launcher-wordmark", text: "Xenon" })
-          ]),
+          clockEl,
           el("div", { class: "launcher-top-right" }, [
-            clockEl,
             addonBtn,
             el("button", {
               class: "m3-icon-btn",

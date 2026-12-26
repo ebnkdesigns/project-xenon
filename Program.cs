@@ -580,7 +580,7 @@ namespace ProjectXenon
 
                     var wrap = document.createElement('div');
                     wrap.id = 'xenon-player-overlay';
-                    wrap.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(3,12,24,0.82);display:flex;align-items:center;justify-content:center;z-index:2147483646;font-family:system-ui,-apple-system,sans-serif;color:#f4ffff;padding:3vh;';
+                    wrap.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(3,12,24,0.82);display:flex;align-items:center;justify-content:center;z-index:2147483646;font-family:'Google Sans Flex',system-ui,-apple-system,sans-serif;color:#f4ffff;padding:3vh;';
 
                     var card = document.createElement('div');
                     card.style.cssText = 'width:46rem;max-width:90vw;background:linear-gradient(155deg,#082030 0%,#0b2f3f 100%);border:1px solid rgba(255,255,255,0.18);border-radius:1.4rem;padding:1.6rem 1.8rem;display:flex;flex-direction:column;gap:1.1rem;';
@@ -857,7 +857,7 @@ namespace ProjectXenon
                     if (old) old.remove();
                     var bar = document.createElement('div');
                     bar.id = 'xenon-native-hint';
-                    bar.style.cssText = 'position:fixed;bottom:3.5vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;display:flex;align-items:center;gap:1.1em;padding:0.65em 1.35em;border-radius:999px;background:rgba(15,23,30,0.92);border:1px solid rgba(255,255,255,0.16);color:#f2f5f7;font-family:system-ui,sans-serif;font-size:2vh;font-weight:600;z-index:2147483647;pointer-events:none;transition:opacity 250ms ease;';
+                    bar.style.cssText = 'position:fixed;bottom:3.5vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;display:flex;align-items:center;gap:1.1em;padding:0.65em 1.35em;border-radius:999px;background:rgba(15,23,30,0.92);border:1px solid rgba(255,255,255,0.16);color:#f2f5f7;font-family:'Google Sans Flex',system-ui,sans-serif;font-size:2vh;font-weight:600;z-index:2147483647;pointer-events:none;transition:opacity 250ms ease;';
                     var items = {itemsJs};
                     items.forEach(function(it) {{
                         var s = document.createElement('span');
@@ -889,7 +889,7 @@ namespace ProjectXenon
                     var t = document.createElement('div');
                     t.id = 'xenon-native-toast';
                     t.textContent = '{safe}';
-                    t.style.cssText = 'position:fixed;bottom:3.5vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;padding:0.62em 1.3em;border-radius:999px;background:#e6eef5;color:#0f171e;font-family:system-ui,sans-serif;font-size:1.95vh;font-weight:700;z-index:2147483647;pointer-events:none;';
+                    t.style.cssText = 'position:fixed;bottom:3.5vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;padding:0.62em 1.3em;border-radius:999px;background:#e6eef5;color:#0f171e;font-family:'Google Sans Flex',system-ui,sans-serif;font-size:1.95vh;font-weight:700;z-index:2147483647;pointer-events:none;';
                     document.body.appendChild(t);
                     setTimeout(function() {{ t.remove(); }}, 1600);
                 }})();
