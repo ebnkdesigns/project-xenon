@@ -131,12 +131,14 @@ Xenon.views = Xenon.views || {};
 
       let anilistVal = state.anilistEnabled;
       let autoVal = state.autoFallback;
+      let bundleAutoCheckVal = Boolean(state.bundleAutoCheck);
 
-      // Build ordered plugin list from currently enabled player plugins
+      // Build ordered plugin list (Chromium 69 / Tizen 5.5 safe — no Object.fromEntries)
       const enabledPlugins = Xenon.extensions ? Xenon.extensions.getEnabledPlugins() : [];
-      const pluginMap = Object.fromEntries(enabledPlugins.map((p) => [p.id, p]));
+      const pluginMap = {};
+      enabledPlugins.forEach((p) => { pluginMap[p.id] = p; });
       let priority = (state.playerPriority || []).filter((id) => pluginMap[id]);
-      enabledPlugins.forEach((p) => { if (!priority.includes(p.id)) priority.push(p.id); });
+      enabledPlugins.forEach((p) => { if (priority.indexOf(p.id) < 0) priority.push(p.id); });
 
       const priorityBox = el("div", { class: "priority-list" });
       function renderPriority(focusId = null, focusDir = null) {
@@ -198,6 +200,7 @@ Xenon.views = Xenon.views || {};
           tmdbApiKey: tmdbInput.value.trim(),
           anilistEnabled: anilistVal,
           autoFallback: autoVal,
+          bundleAutoCheck: bundleAutoCheckVal,
           autoLaunch: autoLaunchVal,
           playerTimeoutSec: Number(timeoutInput.value) || 8,
           portalHintSec: Number.isFinite(rawHint) ? Math.max(0, Math.min(30, rawHint)) : 10,
@@ -267,6 +270,13 @@ Xenon.views = Xenon.views || {};
                     el("span", { text: "0 to hide" })
                   ]),
                   hintSecInput
+                ]),
+                el("div", { class: "settings-row" }, [
+                  el("div", { class: "settings-row-text" }, [
+                    el("strong", { text: "Check bundles for updates" }),
+                    el("span", { text: "Badge only — never auto-installs" })
+                  ]),
+                  makeSwitch(bundleAutoCheckVal, (v) => { bundleAutoCheckVal = v; })
                 ])
               ]),
 

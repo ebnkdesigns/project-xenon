@@ -85,6 +85,14 @@ Xenon.hub = Xenon.hub || {};
         if (ib === -1) return -1;
         return ia - ib;
       });
+    },
+    // Prefer the player last used for this title when available
+    getPreferredStartId(media, preferredProviderId) {
+      if (preferredProviderId && this.get(preferredProviderId)) return preferredProviderId;
+      const prev = media ? Xenon.storage.getHubProgressFor(media) : null;
+      if (prev && prev.lastProvider && this.get(prev.lastProvider)) return prev.lastProvider;
+      const ordered = this.getOrderedFor(media);
+      return ordered.length ? ordered[0].id : null;
     }
   };
 })();

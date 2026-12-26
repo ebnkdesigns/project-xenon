@@ -227,6 +227,8 @@ window.Xenon = window.Xenon || {};
         knownAddonIds: Array.from(new Set(record.knownAddonIds || prev.knownAddonIds || nextAddonIds)),
         knownPluginIds: Array.from(new Set(record.knownPluginIds || prev.knownPluginIds || nextPluginIds)),
         pendingNewIds: record.pendingNewIds !== undefined ? record.pendingNewIds : (prev.pendingNewIds || []),
+        updateAvailable: false,
+        latestVersion: record.version || prev.version || "",
         updatedAt: new Date().toISOString()
       };
     } else {
@@ -500,6 +502,79 @@ window.Xenon = window.Xenon || {};
         newPlugins,
         pendingNewCount: pendingNewIds.length
       };
+    },
+
+    getPendingUpdatesCount() {
+      const bundles = readList(KEY_BUNDLES);
+      let count = 0;
+      for (let i = 0; i < bundles.length; i++) {
+        const b = bundles[i];
+        const hasNew = Array.isArray(b.pendingNewIds) && b.pendingNewIds.length > 0;
+        if (b.updateAvailable || hasNew) count += 1;
+      }
+      return count;
+    },
+
+    /**
+     * Opt-in silent check for bundle version bumps or newly added items.
+     * Never installs or enables any source automatically.
+     */
+    async checkForBundleUpdates(options = {}) {
+      const force = Boolean(options.force);
+      const list = readList(KEY_BUNDLES);
+      if (!list.length) return { checked: 0, updates: 0 };
+
+      const LAST_CHECK_KEY = "xenon_bundle_last_check";
+      const now = Date.now();
+      if (!force) {
+        try {
+          const prevAt = Number(sessionStorage.getItem(LAST_CHECK_KEY) || 0);
+          if (prevAt && now - prevAt < 10 * 60 * 1000) {
+            return { checked: 0, updates: this.getPendingUpdatesCount(), cached: true };
+          }
+        } catch (_) {}
+      }
+      try { sessionStorage.setItem(LAST_CHECK_KEY, String(now)); } catch (_) {}
+
+      let updates = 0;
+      let checked = 0;
+      const nextList = [];
+
+      for (let i = 0; i < list.length; i++) {
+        const record = list[i];
+        try {
+          const bundle = await this.fetchBundle(record.url);
+          checked += 1;
+          const prevKnownA = new Set(record.knownAddonIds || record.addonIds || []);
+          const prevKnownP = new Set(record.knownPluginIds || record.pluginIds || []);
+          const trackedA = new Set(record.addonIds || []);
+          const trackedP = new Set(record.pluginIds || []);
+
+          const newA = bundle.addons.filter((a) => !prevKnownA.has(a.id) && !trackedA.has(a.id)).map((a) => a.id);
+          const newP = bundle.plugins.filter((p) => !prevKnownP.has(p.id) && !trackedP.has(p.id)).map((p) => p.id);
+          const pendingNewIds = Array.from(new Set([
+            ...(Array.isArray(record.pendingNewIds) ? record.pendingNewIds.filter((id) => !trackedA.has(id) && !trackedP.has(id)) : []),
+            ...newA,
+            ...newP
+          ]));
+
+          const versionChanged = Boolean(bundle.version && record.version && bundle.version !== record.version);
+          const updateAvailable = versionChanged || pendingNewIds.length > 0;
+          if (updateAvailable) updates += 1;
+
+          nextList.push({
+            ...record,
+            latestVersion: bundle.version || record.version || "",
+            updateAvailable,
+            pendingNewIds
+          });
+        } catch (_) {
+          nextList.push(record);
+        }
+      }
+
+      writeList(KEY_BUNDLES, nextList);
+      return { checked, updates, total: this.getPendingUpdatesCount() };
     }
   };
 })();

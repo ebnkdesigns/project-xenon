@@ -75,7 +75,8 @@ To learn how to create your own **addons**, **plugins**, and **bundles**, read *
 | :--- | :---: | :--- |
 | **Red** | `R` | Hard refresh |
 | **Green** | `G` | Toggle cursor |
-| **Blue** | `B` | Return to launcher |
+| **Yellow** | `Y` | Open **Xenon+** overlay inside player (or remove focused Continue Watching item) |
+| **Blue** | `B` | Return to launcher / **Xenon+** |
 | **Return** | `Esc` | Go back / return to launcher |
 
 > Works with both physical color buttons and Samsung One Remote's on-screen digital color menu.  

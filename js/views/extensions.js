@@ -317,6 +317,7 @@ Xenon.views = Xenon.views || {};
             const countA = (b.addonIds || []).length;
             const countP = (b.pluginIds || []).length;
             const newCount = Array.isArray(b.pendingNewIds) ? b.pendingNewIds.length : 0;
+            const hasVersionUpdate = Boolean(b.updateAvailable && b.latestVersion && b.latestVersion !== b.version);
             const updateBtn = el("button", {
               class: "m3-btn m3-btn-tonal m3-btn-sm",
               "data-focusable": true,
@@ -350,6 +351,7 @@ Xenon.views = Xenon.views || {};
               el("div", { class: "settings-row-text", style: { minWidth: "0", flex: "1" } }, [
                 el("div", { style: { display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" } }, [
                   el("strong", { text: b.version ? `${b.name} · v${b.version}` : b.name }),
+                  hasVersionUpdate ? el("span", { class: "ext-tag tag-tv", text: `v${b.latestVersion} available` }) : null,
                   newCount > 0 ? el("span", { class: "ext-tag tag-freemium", text: `${newCount} new` }) : null
                 ]),
                 el("span", { text: `${countA} addon(s) · ${countP} plugin(s)` }),

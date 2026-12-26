@@ -175,9 +175,7 @@ Xenon.hub = Xenon.hub || {};
         return;
       }
 
-      const startProvider = preferredProviderId && Xenon.hub.providers.get(preferredProviderId)
-        ? preferredProviderId
-        : (orderedProviders[0] && orderedProviders[0].id);
+      const startProvider = Xenon.hub.providers.getPreferredStartId(activeMedia, preferredProviderId);
 
       // Inside the native Tizen .tpk, open the player URL directly in the top-level WebView.
       // Cross-origin iframes block synthesized cursor clicks and lag heavily on TV GPUs.
@@ -191,12 +189,33 @@ Xenon.hub = Xenon.hub || {};
           return;
         }
         const startIdx = Math.max(0, orderedProviders.findIndex((p) => p.id === startProvider));
-        const chosen = players[Math.min(startIdx, players.length - 1)];
+        const safeIdx = Math.min(startIdx, players.length - 1);
+        const chosen = players[safeIdx];
+
+        const subtitle = media.mediaType === "tv"
+          ? `S${media.season || 1} E${media.episode || 1}${media.episodeName ? ` · ${media.episodeName}` : ""}`
+          : (media.mediaType === "anime" ? `Episode ${media.episode || 1}` : (media.year || ""));
+
+        let nextPlayers = [];
+        let nextSubtitle = "";
+        let nextSeason = 0;
+        let nextEpisode = 0;
+        if (media.nextEpisodeMeta) {
+          const nm = { ...activeMedia, season: media.nextEpisodeMeta.season, episode: media.nextEpisodeMeta.episode, progress: 0 };
+          nextPlayers = orderedProviders
+            .map((p) => ({ name: p.name, url: p.buildUrl(nm) }))
+            .filter((p) => Boolean(p.url));
+          nextSeason = media.nextEpisodeMeta.season || 1;
+          nextEpisode = media.nextEpisodeMeta.episode || 1;
+          nextSubtitle = media.mediaType === "tv"
+            ? `S${nextSeason} E${nextEpisode}${media.nextEpisodeMeta.name ? ` · ${media.nextEpisodeMeta.name}` : ""}`
+            : `Episode ${nextEpisode}`;
+        }
 
         if (Xenon.views && Xenon.views.hub && typeof Xenon.views.hub.saveReturnState === "function") {
           Xenon.views.hub.saveReturnState();
         }
-        Xenon.storage.saveHubProgress({
+        const progressBase = {
           id: activeMedia.id,
           tmdbId: activeMedia.tmdbId,
           anilistId: activeMedia.anilistId,
@@ -210,16 +229,26 @@ Xenon.hub = Xenon.hub || {};
           progress: activeMedia.progress || 0,
           duration: 0,
           lastProvider: startProvider
-        });
+        };
+        Xenon.storage.saveHubProgress(progressBase);
+        try { sessionStorage.setItem("xenon_active_media", JSON.stringify(progressBase)); } catch (_) {}
 
         this.close();
         try {
           window.xenonBridge.postMessage(JSON.stringify({
             action: "openPlayer",
             url: chosen.url,
+            title: activeMedia.title || "Xenon+",
+            subtitle,
             players,
-            playerIdx: Math.min(startIdx, players.length - 1),
-            hintSec: Number.isFinite(Number(settings.portalHintSec)) ? Number(settings.portalHintSec) : 10
+            playerIdx: safeIdx,
+            autoFallback: Boolean(settings.autoFallback && !preferredProviderId),
+            timeoutSec: Number(settings.playerTimeoutSec) || 8,
+            hintSec: Number.isFinite(Number(settings.portalHintSec)) ? Number(settings.portalHintSec) : 10,
+            nextPlayers,
+            nextSubtitle,
+            nextSeason,
+            nextEpisode
           }));
         } catch (_) {
           Xenon.toast.show("Could not launch player", "error", 2600);

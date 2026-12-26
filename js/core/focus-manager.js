@@ -1,9 +1,10 @@
-/* Spatial D-pad focus engine for 10-foot TV UI */
+/* Spatial D-pad focus engine with smooth carousel centering for 10-foot TV UI */
 window.Xenon = window.Xenon || {};
 
 (function () {
   let current = null;
   let customScope = null;
+  let scrollRafId = null;
 
   function isVisible(el) {
     if (!el || !el.isConnected) return false;
@@ -28,16 +29,74 @@ window.Xenon = window.Xenon || {};
     return Array.from(scope.querySelectorAll("[data-focusable]")).filter(isVisible);
   }
 
+  function animateScrollLeft(track, targetLeft) {
+    if (scrollRafId) {
+      cancelAnimationFrame(scrollRafId);
+      scrollRafId = null;
+    }
+    const max = Math.max(0, track.scrollWidth - track.clientWidth);
+    const dest = Math.max(0, Math.min(max, Math.round(targetLeft)));
+    const start = track.scrollLeft;
+    const delta = dest - start;
+    if (Math.abs(delta) < 2) {
+      track.scrollLeft = dest;
+      return;
+    }
+    const duration = 170;
+    const t0 = performance.now ? performance.now() : Date.now();
+    function step(now) {
+      const t = Math.min(1, ((now || Date.now()) - t0) / duration);
+      // Cubic ease-out
+      const ease = 1 - Math.pow(1 - t, 3);
+      track.scrollLeft = start + delta * ease;
+      if (t < 1) {
+        scrollRafId = requestAnimationFrame(step);
+      } else {
+        scrollRafId = null;
+        track.scrollLeft = dest;
+      }
+    }
+    scrollRafId = requestAnimationFrame(step);
+  }
+
+  function centerInCarousel(el) {
+    const track = el.closest ? el.closest(".row-track, .cast-row") : null;
+    if (!track || track.scrollWidth <= track.clientWidth) return false;
+    const tr = track.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    const cardCenter = (er.left - tr.left) + track.scrollLeft + er.width / 2;
+    const targetLeft = cardCenter - track.clientWidth / 2;
+    animateScrollLeft(track, targetLeft);
+    return true;
+  }
+
+  function ensureVerticalVisible(el) {
+    const scroller = el.closest ? el.closest(".hub-main, .settings-view, .launcher-bento, .scroll-y") : null;
+    if (!scroller) return;
+    const sr = scroller.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    const pad = Math.round(sr.height * 0.08);
+    if (er.top < sr.top + pad) {
+      scroller.scrollTop += (er.top - sr.top - pad);
+    } else if (er.bottom > sr.bottom - pad) {
+      scroller.scrollTop += (er.bottom - sr.bottom + pad);
+    }
+  }
+
   function setFocus(el, scroll = true) {
     if (!el) return;
     if (current && current !== el) current.classList.remove("is-focused");
     current = el;
     current.classList.add("is-focused");
-    if (scroll && typeof el.scrollIntoView === "function") {
-      try {
-        el.scrollIntoView({ behavior: "auto", block: "nearest", inline: "nearest" });
-      } catch (_) {
-        el.scrollIntoView(false);
+    if (scroll) {
+      const handledHorizontal = centerInCarousel(el);
+      ensureVerticalVisible(el);
+      if (!handledHorizontal && typeof el.scrollIntoView === "function") {
+        try {
+          el.scrollIntoView({ behavior: "auto", block: "nearest", inline: "nearest" });
+        } catch (_) {
+          el.scrollIntoView(false);
+        }
       }
     }
     try { el.focus({ preventScroll: true }); } catch (_) {}
@@ -57,7 +116,8 @@ window.Xenon = window.Xenon || {};
     let best = null;
     let bestScore = Infinity;
 
-    for (const el of items) {
+    for (let i = 0; i < items.length; i++) {
+      const el = items[i];
       if (el === current) continue;
       const b = el.getBoundingClientRect();
       const bcx = b.left + b.width / 2;
@@ -91,8 +151,6 @@ window.Xenon = window.Xenon || {};
         aligned = Math.max(a.left, b.left) < Math.min(a.right, b.right);
       }
 
-      // Strongly prefer elements sharing the same row (left/right) or column (up/down)
-      // so pressing Left on Save hits Back instead of jumping down to a switch below.
       const penalty = aligned ? 0 : 10000;
       const score = penalty + primary + ortho * 2.5;
       if (score < bestScore) {

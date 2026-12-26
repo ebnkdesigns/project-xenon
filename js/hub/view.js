@@ -77,9 +77,10 @@ Xenon.views = Xenon.views || {};
     return false;
   }
 
-  function renderPosterCard(item, onClick) {
+  function renderPosterCard(item, onClick, opts = {}) {
     const { el } = Xenon.dom;
     const progress = item.progress && item.duration ? Math.min(100, (item.progress / item.duration) * 100) : 0;
+    const watched = Xenon.storage && Xenon.storage.isWatched(item);
 
     const frame = el("div", { class: "poster-frame" });
     const showFallback = () => {
@@ -93,21 +94,42 @@ Xenon.views = Xenon.views || {};
     if (item.poster) frame.appendChild(makeSafeImg(item.poster, item.title, "", showFallback));
     else showFallback();
 
-    if (progress > 0) {
+    if (watched) {
+      frame.appendChild(el("div", { class: "watched-badge", "aria-label": "Watched" }, [el("i", { class: "fa-solid fa-check" })]));
+    }
+
+    if (progress > 0 && !watched) {
       frame.appendChild(el("div", { class: "poster-progress" }, [el("div", { style: { width: `${progress}%` } })]));
     }
 
-    return el("button", { class: "poster-card", "data-focusable": true, onClick }, [
+    return el("button", {
+      class: "poster-card",
+      "data-focusable": true,
+      "data-cw-key": opts.isContinueWatching ? `${item.mediaType || "movie"}:${item.id || item.tmdbId || item.anilistId || ""}` : undefined,
+      "data-media-type": opts.isContinueWatching ? (item.mediaType || "movie") : undefined,
+      "data-media-id": opts.isContinueWatching ? String(item.id || item.tmdbId || item.anilistId || "") : undefined,
+      onClick
+    }, [
       frame,
       el("div", { class: "poster-title", text: item.title }),
       el("div", { class: "poster-sub", text: item.season && item.mediaType === "tv" ? `S${item.season} E${item.episode}` : (item.year || "") })
     ]);
   }
 
-  function renderRow(label, items, onSelect) {
+  function renderRow(label, items, onSelect, opts = {}) {
     const { el } = Xenon.dom;
-    const track = el("div", { class: "row-track" }, items.map((item) => renderPosterCard(item, () => onSelect(item))));
+    const track = el("div", { class: "row-track" }, items.map((item) => renderPosterCard(item, () => onSelect(item), opts)));
 
+    const leftCue = el("div", { class: "row-edge-cue left", "aria-hidden": "true" }, [el("i", { class: "fa-solid fa-chevron-left" })]);
+    const rightCue = el("div", { class: "row-edge-cue right", "aria-hidden": "true" }, [el("i", { class: "fa-solid fa-chevron-right" })]);
+
+    function updateCues() {
+      const canScroll = track.scrollWidth > track.clientWidth + 4;
+      leftCue.classList.toggle("visible", canScroll && track.scrollLeft > 8);
+      rightCue.classList.toggle("visible", canScroll && track.scrollLeft + track.clientWidth < track.scrollWidth - 8);
+    }
+
+    track.addEventListener("scroll", updateCues, { passive: true });
     track.addEventListener("wheel", (e) => {
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && track.scrollWidth > track.clientWidth) {
         const atStart = track.scrollLeft <= 0 && e.deltaY < 0;
@@ -119,9 +141,15 @@ Xenon.views = Xenon.views || {};
       }
     }, { passive: false });
 
+    const wrap = el("div", { class: "row-track-wrap" }, [leftCue, track, rightCue]);
+    setTimeout(updateCues, 60);
+
     return el("section", { class: "row-section" }, [
-      el("div", { class: "row-header" }, [el("h2", { text: label })]),
-      track
+      el("div", { class: "row-header" }, [
+        el("h2", { text: label }),
+        opts.hint ? el("span", { class: "row-header-hint", text: opts.hint }) : null
+      ]),
+      wrap
     ]);
   }
 
@@ -138,7 +166,7 @@ Xenon.views = Xenon.views || {};
     ]);
   }
 
-  function playWithPlayer(item, season = 1, episode = 1, preferredProvider = null, onNext = null) {
+  function playWithPlayer(item, season = 1, episode = 1, preferredProvider = null, onNext = null, extra = {}) {
     Xenon.hub.playerManager.open({
       id: item.id,
       tmdbId: item.tmdbId || item.id,
@@ -150,6 +178,8 @@ Xenon.views = Xenon.views || {};
       year: item.year,
       season,
       episode,
+      episodeName: extra.episodeName || "",
+      nextEpisodeMeta: extra.nextEpisodeMeta || null,
       onNext
     }, preferredProvider);
   }
@@ -182,18 +212,61 @@ Xenon.views = Xenon.views || {};
     return btn;
   }
 
+  function makeWatchedBtn(item, onToggled = null) {
+    const { el, clear } = Xenon.dom;
+    let watched = Xenon.storage.isWatched(item);
+    const btn = el("button", {
+      class: "m3-btn m3-btn-tonal",
+      "data-focusable": true,
+      onClick: () => {
+        watched = Xenon.storage.toggleWatched(item);
+        clear(btn);
+        btn.appendChild(el("i", { class: watched ? "fa-solid fa-circle-check" : "fa-regular fa-circle-check" }));
+        btn.appendChild(document.createTextNode(watched ? "Watched" : "Mark watched"));
+        Xenon.toast.show(watched ? "Marked as watched" : "Marked unwatched", "info", 1600);
+        if (typeof onToggled === "function") onToggled(watched);
+      }
+    }, [
+      el("i", { class: watched ? "fa-solid fa-circle-check" : "fa-regular fa-circle-check" }),
+      watched ? "Watched" : "Mark watched"
+    ]);
+    return btn;
+  }
+
+  function makeRemoveContinueBtn(item, onRemoved = null) {
+    const { el } = Xenon.dom;
+    if (!Xenon.storage.getHubProgressFor(item)) return null;
+    const btn = el("button", {
+      class: "m3-btn m3-btn-tonal",
+      "data-focusable": true,
+      onClick: () => {
+        Xenon.storage.removeHubProgress(item);
+        btn.remove();
+        Xenon.toast.show("Removed from Continue watching", "info", 1800);
+        if (typeof onRemoved === "function") onRemoved();
+      }
+    }, [el("i", { class: "fa-solid fa-xmark" }), "Remove progress"]);
+    return btn;
+  }
+
   function showAnimeDetail(item) {
     navStack.push({ type: "anime", item });
     const { el, clear } = Xenon.dom;
     clear(rootMain);
 
     const providers = Xenon.hub.providers.getOrderedFor(item);
+    const epCount = Math.min(item.episodesCount || 12, 100);
     const playBtn = el("button", {
       class: "m3-btn m3-btn-filled",
       "data-focusable": true,
-      onClick: () => playWithPlayer(item, 1, 1, null, item.episodesCount > 1 ? () => playWithPlayer(item, 1, 2) : null)
+      onClick: () => playWithPlayer(
+        item, 1, 1, null,
+        epCount > 1 ? () => playWithPlayer(item, 1, 2) : null,
+        { nextEpisodeMeta: epCount > 1 ? { season: 1, episode: 2, name: "" } : null }
+      )
     }, [el("i", { class: "fa-solid fa-play" }), "Play Ep 1"]);
 
+    const removeCwBtn = makeRemoveContinueBtn(item);
     const posterBox = el("div", { class: "detail-poster" });
     if (item.poster) posterBox.appendChild(makeSafeImg(item.poster, item.title));
 
@@ -203,14 +276,16 @@ Xenon.views = Xenon.views || {};
         posterBox,
         el("div", { class: "detail-info" }, [
           el("div", { class: "hero-meta" }, [
-            item.year ? el("span", { text: item.year }) : null,
-            item.rating ? el("span", null, [el("i", { class: "fa-solid fa-star star" }), ` ${item.rating}`]) : null
+            item.year ? el("span", { class: "meta-pill", text: item.year }) : null,
+            item.rating ? el("span", { class: "meta-pill" }, [el("i", { class: "fa-solid fa-star star" }), ` ${item.rating}`]) : null
           ]),
           el("h1", { text: item.title }),
           el("p", { class: "overview", text: item.overview }),
           el("div", { class: "hero-actions" }, [
             playBtn,
             makeWatchlistBtn(item),
+            makeWatchedBtn(item, (w) => { if (w && removeCwBtn && removeCwBtn.isConnected) removeCwBtn.remove(); }),
+            removeCwBtn,
             providers.length ? el("div", { class: "m3-btn-group" }, providers.map((p) =>
               el("button", { "data-focusable": true, onClick: () => playWithPlayer(item, 1, 1, p.id) }, [p.name])
             )) : null
@@ -219,14 +294,18 @@ Xenon.views = Xenon.views || {};
       ])
     ]));
 
-    const epCount = Math.min(item.episodesCount || 12, 100);
     const epGrid = el("div", { class: "chip-bar" });
     for (let ep = 1; ep <= epCount; ep++) {
+      const epWatched = Xenon.storage.isEpisodeWatched(item, 1, ep);
       epGrid.appendChild(el("button", {
-        class: "m3-chip",
+        class: `m3-chip${epWatched ? " active" : ""}`,
         "data-focusable": true,
-        onClick: () => playWithPlayer(item, 1, ep, null, ep < epCount ? () => playWithPlayer(item, 1, ep + 1) : null)
-      }, [`Episode ${ep}`]));
+        onClick: () => playWithPlayer(
+          item, 1, ep, null,
+          ep < epCount ? () => playWithPlayer(item, 1, ep + 1) : null,
+          { nextEpisodeMeta: ep < epCount ? { season: 1, episode: ep + 1, name: "" } : null }
+        )
+      }, [epWatched ? el("i", { class: "fa-solid fa-check", style: { marginRight: "0.35rem" } }) : null, `Episode ${ep}`]));
     }
     rootMain.appendChild(el("section", { class: "detail-section" }, [
       el("h2", { text: "Episodes" }),
@@ -272,6 +351,7 @@ Xenon.views = Xenon.views || {};
       onClick: () => playWithPlayer(t, resumeS, resumeE, null)
     }, [el("i", { class: "fa-solid fa-play" }), playLabel]);
 
+    const removeCwBtn = makeRemoveContinueBtn(t);
     const posterBox = el("div", { class: "detail-poster" });
     if (t.poster) {
       posterBox.appendChild(makeSafeImg(t.poster, t.title, "", () => {
@@ -288,9 +368,9 @@ Xenon.views = Xenon.views || {};
         posterBox,
         el("div", { class: "detail-info" }, [
           el("div", { class: "hero-meta" }, [
-            t.year ? el("span", { text: t.year }) : null,
-            t.rating ? el("span", null, [el("i", { class: "fa-solid fa-star star" }), ` ${t.rating}`]) : null,
-            detail.runtime ? el("span", { text: `${detail.runtime}m` }) : null,
+            t.year ? el("span", { class: "meta-pill", text: t.year }) : null,
+            t.rating ? el("span", { class: "meta-pill" }, [el("i", { class: "fa-solid fa-star star" }), ` ${t.rating}`]) : null,
+            detail.runtime ? el("span", { class: "meta-pill", text: `${detail.runtime}m` }) : null,
             t.genres.length ? el("span", { text: t.genres.slice(0, 3).join(", ") }) : null,
             detail.status ? el("span", { text: detail.status }) : null
           ]),
@@ -305,6 +385,8 @@ Xenon.views = Xenon.views || {};
               onClick: () => openTrailerModal(detail.trailerKey)
             }, [el("i", { class: "fa-brands fa-youtube" }), "Trailer"]) : null,
             makeWatchlistBtn(t),
+            makeWatchedBtn(t, (w) => { if (w && removeCwBtn && removeCwBtn.isConnected) removeCwBtn.remove(); }),
+            removeCwBtn,
             providers.length ? el("div", { class: "m3-btn-group" }, providers.map((p) =>
               el("button", { "data-focusable": true, onClick: () => playWithPlayer(t, resumeS, resumeE, p.id) }, [p.name])
             )) : null
@@ -330,17 +412,29 @@ Xenon.views = Xenon.views || {};
         if (myToken !== seasonToken || !epList.isConnected) return;
         clear(epList);
         eps.forEach((ep, idx) => {
-          const nextEp = eps[idx + 1]
-            ? () => playWithPlayer(t, num, eps[idx + 1].episode_number)
-            : (detail.seasons.some((s) => s.number === num + 1) ? () => playWithPlayer(t, num + 1, 1) : null);
+          const nextObj = eps[idx + 1];
+          const hasNextSeason = !nextObj && detail.seasons.some((s) => s.number === num + 1);
+          const nextEpMeta = nextObj
+            ? { season: num, episode: nextObj.episode_number, name: nextObj.name || "" }
+            : (hasNextSeason ? { season: num + 1, episode: 1, name: "" } : null);
+          const nextEp = nextEpMeta
+            ? () => playWithPlayer(t, nextEpMeta.season, nextEpMeta.episode, null, null, { episodeName: nextEpMeta.name })
+            : null;
 
-          const thumb = el("div", { class: "episode-thumb" }, [el("i", { class: "fa-solid fa-play" })]);
+          const epWatched = Xenon.storage.isEpisodeWatched(t, num, ep.episode_number);
+          const thumb = el("div", { class: "episode-thumb" }, [
+            el("i", { class: "fa-solid fa-play" }),
+            epWatched ? el("div", { class: "watched-badge" }, [el("i", { class: "fa-solid fa-check" })]) : null
+          ]);
           if (ep.still_path) thumb.appendChild(makeSafeImg(Xenon.hub.tmdb.imgStill(ep.still_path), ep.name));
 
           epList.appendChild(el("button", {
             class: "episode-card",
             "data-focusable": true,
-            onClick: () => playWithPlayer(t, num, ep.episode_number, null, nextEp)
+            onClick: () => playWithPlayer(t, num, ep.episode_number, null, nextEp, {
+              episodeName: ep.name || "",
+              nextEpisodeMeta: nextEpMeta
+            })
           }, [
             thumb,
             el("div", { class: "episode-meta" }, [
@@ -433,8 +527,8 @@ Xenon.views = Xenon.views || {};
       renderBackdrop(featured.backdrop, "hero-bg"),
       el("div", { class: "hero-content" }, [
         el("div", { class: "hero-meta" }, [
-          featured.year ? el("span", { text: featured.year }) : null,
-          featured.rating ? el("span", null, [el("i", { class: "fa-solid fa-star star" }), ` ${featured.rating}`]) : null
+          featured.year ? el("span", { class: "meta-pill", text: featured.year }) : null,
+          featured.rating ? el("span", { class: "meta-pill" }, [el("i", { class: "fa-solid fa-star star" }), ` ${featured.rating}`]) : null
         ]),
         el("h1", { class: "hero-title", text: featured.title }),
         el("p", { class: "hero-overview", text: featured.overview }),
@@ -451,7 +545,12 @@ Xenon.views = Xenon.views || {};
 
     const stack = el("div", { class: "rows-stack" });
     const cw = Xenon.storage.getHubProgress();
-    if (cw.length) stack.appendChild(renderRow("Continue watching", cw, (i) => showDetail(i)));
+    if (cw.length) {
+      stack.appendChild(renderRow("Continue watching", cw, (i) => showDetail(i), {
+        isContinueWatching: true,
+        hint: "Yellow to remove"
+      }));
+    }
     const wl = Xenon.storage.getHubWatchlist();
     if (wl.length) stack.appendChild(renderRow("Watchlist", wl, (i) => showDetail(i)));
     rows.forEach((r) => stack.appendChild(renderRow(r.label, r.items, (i) => showDetail(i))));
@@ -719,6 +818,15 @@ Xenon.views = Xenon.views || {};
       const settings = Xenon.storage.getSettings();
       rootMain = el("main", { class: "hub-main" });
 
+      const pendingUpdates = Xenon.extensions && typeof Xenon.extensions.getPendingUpdatesCount === "function"
+        ? Xenon.extensions.getPendingUpdatesCount()
+        : 0;
+      const addonsRailBtn = railButton("fa-solid fa-puzzle-piece", "Addons", null, () => Xenon.app.navigate("extensions"));
+      if (pendingUpdates > 0) {
+        const icoWrap = addonsRailBtn.querySelector(".ico-wrap");
+        if (icoWrap) icoWrap.appendChild(el("span", { class: "badge-dot" }));
+      }
+
       railEl = el("nav", { class: "hub-rail" }, [
         el("img", { class: "rail-wordmark", src: "assets/xenonplus-mark.svg", alt: "Xenon+" }),
         railButton("fa-solid fa-house", "Home", "home", showHome),
@@ -728,7 +836,7 @@ Xenon.views = Xenon.views || {};
         railButton("fa-solid fa-magnifying-glass", "Search", "search", showSearch),
         railButton("fa-solid fa-bookmark", "Saved", "watchlist", showWatchlist),
         el("div", { class: "rail-spacer" }),
-        railButton("fa-solid fa-puzzle-piece", "Addons", null, () => Xenon.app.navigate("extensions")),
+        addonsRailBtn,
         railButton("fa-solid fa-gear", "Settings", null, () => Xenon.app.navigate("settings")),
         railButton("fa-solid fa-arrow-left", "Back", null, () => Xenon.app.navigate("launcher"))
       ]);
@@ -766,6 +874,15 @@ Xenon.views = Xenon.views || {};
     onAction(action) {
       if (Xenon.hub.playerManager.isOpen()) {
         return Xenon.hub.playerManager.onAction(action);
+      }
+      if (action === "yellow" && activeTab === "home") {
+        const cur = Xenon.focus.getCurrent();
+        if (cur && cur.dataset && cur.dataset.cwKey) {
+          Xenon.storage.removeHubProgress({ mediaType: cur.dataset.mediaType, id: cur.dataset.mediaId });
+          Xenon.toast.show("Removed from Continue watching", "info", 1600);
+          showHome();
+          return true;
+        }
       }
       if (action === "green") {
         Xenon.cursor.toggle();

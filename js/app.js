@@ -106,7 +106,28 @@ window.Xenon = window.Xenon || {};
 
   Xenon.app = {
     navigate,
-    restoreHub() {
+    restoreHub(progressUpdate) {
+      if (progressUpdate && typeof progressUpdate === "object") {
+        try {
+          const rawActive = sessionStorage.getItem("xenon_active_media");
+          if (rawActive) {
+            const base = JSON.parse(rawActive);
+            const next = {
+              ...base,
+              season: progressUpdate.season || base.season || 1,
+              episode: progressUpdate.episode || base.episode || 1,
+              progress: progressUpdate.progress != null ? progressUpdate.progress : base.progress || 0
+            };
+            if (progressUpdate.lastProvider) {
+              const plugins = Xenon.extensions ? Xenon.extensions.getEnabledPlugins() : [];
+              const found = plugins.find((p) => p.name === progressUpdate.lastProvider || p.id === progressUpdate.lastProvider);
+              if (found) next.lastProvider = found.id;
+            }
+            Xenon.storage.saveHubProgress(next);
+            sessionStorage.removeItem("xenon_active_media");
+          }
+        } catch (_) {}
+      }
       let restore = null;
       try {
         const raw = sessionStorage.getItem("xenon_hub_return");

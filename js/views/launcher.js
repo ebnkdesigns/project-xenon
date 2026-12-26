@@ -126,20 +126,34 @@ Xenon.views = Xenon.views || {};
 
       const bentoClass = addons.length > 3 ? "launcher-bento launcher-bento-many" : "launcher-bento";
 
+      const addonBtn = el("button", {
+        class: "m3-icon-btn",
+        "data-focusable": true,
+        "aria-label": "Addons & Plugins",
+        onClick: () => Xenon.app.navigate("extensions")
+      }, [el("i", { class: "fa-solid fa-puzzle-piece" })]);
+
+      function renderAddonBadge() {
+        const prev = addonBtn.querySelector(".badge-pill, .badge-dot");
+        if (prev) prev.remove();
+        const count = Xenon.extensions && typeof Xenon.extensions.getPendingUpdatesCount === "function"
+          ? Xenon.extensions.getPendingUpdatesCount()
+          : 0;
+        if (count > 0) {
+          addonBtn.appendChild(el("span", { class: "badge-pill", text: String(count > 9 ? "9+" : count) }));
+        }
+      }
+      renderAddonBadge();
+
       const root = el("div", { class: "launcher" }, [
         el("header", { class: "launcher-top" }, [
           el("div", { class: "launcher-brand" }, [
-            el("div", { class: "launcher-logo" }, [el("img", { src: "assets/xenon-logo.svg", alt: "Xenon" })]),
+            el("div", { class: "launcher-logo" }, [el("img", { src: "assets/icon.png", alt: "Xenon" })]),
             el("div", { class: "launcher-wordmark", text: "Xenon" })
           ]),
           el("div", { class: "launcher-top-right" }, [
             clockEl,
-            el("button", {
-              class: "m3-icon-btn",
-              "data-focusable": true,
-              "aria-label": "Addons & Plugins",
-              onClick: () => Xenon.app.navigate("extensions")
-            }, [el("i", { class: "fa-solid fa-puzzle-piece" })]),
+            addonBtn,
             el("button", {
               class: "m3-icon-btn",
               "data-focusable": true,
@@ -155,6 +169,13 @@ Xenon.views = Xenon.views || {};
 
       clearInterval(clockTimer);
       clockTimer = setInterval(() => { clockEl.textContent = formatClock(); }, 15000);
+
+      // Opt-in silent bundle update check (never auto-installs anything)
+      if (Xenon.storage.getSettings().bundleAutoCheck && Xenon.extensions && typeof Xenon.extensions.checkForBundleUpdates === "function") {
+        Xenon.extensions.checkForBundleUpdates().then(() => {
+          if (addonBtn.isConnected) renderAddonBadge();
+        }).catch(() => {});
+      }
 
       Xenon.focus.set(root.querySelector('[data-tile="cinema"]'), false);
     },

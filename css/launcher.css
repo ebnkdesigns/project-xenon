@@ -5,9 +5,9 @@
   flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: 2.6rem 4.2rem 2.8rem;
-  gap: 2rem;
-  background: linear-gradient(160deg, #020810 0%, #0d161f 100%);
+  padding: 2.5rem 4.2rem 2.7rem;
+  gap: 1.9rem;
+  background: linear-gradient(155deg, #030a14 0%, #091726 52%, #0e2436 100%);
   overflow: hidden;
 }
 
@@ -26,24 +26,23 @@
 }
 
 .launcher-logo {
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.7rem;
-  background: linear-gradient(145deg, #0077b6 0%, #022a40 100%);
-  background-origin: border-box;
-  background-clip: border-box;
-  border: none;
-  box-shadow: inset 0 0 0 1px rgba(208, 243, 255, 0.2);
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 0.78rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  background: #04101c;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.52rem;
+  overflow: hidden;
+  padding: 0;
+  flex-shrink: 0;
 }
 
 .launcher-logo img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
 }
 
@@ -77,6 +76,7 @@
   display: grid;
   grid-template-columns: 1.45fr 1fr 1fr;
   grid-template-rows: 1fr 1fr;
+  grid-gap: 1.4rem;
   gap: 1.4rem;
   min-height: 0;
   z-index: 2;
@@ -115,21 +115,21 @@
 
 /* Xenon+ — Aurora teal & deep midnight palette */
 .m3-tile[data-tile="cinema"] {
-  --tile-bg: linear-gradient(155deg, #020d18 0%, #062b38 55%, #095259 100%);
-  --tile-fg: #f2ffff;
-  --tile-sub: #a8e8e4;
-  --tile-chip-bg: #ccf9f5;
+  --tile-bg: linear-gradient(145deg, #02111e 0%, #053545 48%, #0a6f75 100%);
+  --tile-fg: #f4ffff;
+  --tile-sub: #b6f2ed;
+  --tile-chip-bg: linear-gradient(135deg, #c9fff8 0%, #7ff2e6 100%);
   --tile-chip-fg: #03262b;
-  --tile-ring: #6ef2e5;
+  --tile-ring: rgba(180, 255, 248, 0.8);
 }
 
 .m3-tile[data-tile="add-addons"] {
-  --tile-bg: linear-gradient(145deg, #1a2d3d 0%, #101c27 100%);
-  --tile-fg: #e8f4fc;
-  --tile-sub: #9dbbd1;
+  --tile-bg: linear-gradient(145deg, #162b42 0%, #0f1d2e 55%, #0c1724 100%);
+  --tile-fg: #eef6ff;
+  --tile-sub: #a3c2da;
   --tile-chip-bg: #d4ecfc;
   --tile-chip-fg: #0c2638;
-  --tile-ring: #5bc7f2;
+  --tile-ring: rgba(255, 255, 255, 0.65);
 }
 
 /* Expressive morphing backdrop shapes */
@@ -273,7 +273,8 @@
 
 .tile-wordmark {
   display: block;
-  width: min(17.5rem, 84%);
+  width: 17.5rem;
+  max-width: 84%;
   height: auto;
   margin-bottom: 0.5rem;
 }
@@ -312,6 +313,7 @@
 .settings-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-gap: 1.25rem;
   gap: 1.25rem;
   align-items: start;
 }

@@ -152,14 +152,14 @@ select:focus-visible,
 }
 
 .m3-btn-filled {
-  background: var(--md-sys-color-primary);
+  background: linear-gradient(135deg, #27b9ea 0%, #0097cf 100%);
   color: var(--md-sys-color-on-primary);
   font-weight: 700;
 }
 
 .m3-btn-filled:hover,
 .m3-btn-filled.is-focused {
-  background: var(--md-sys-color-on-primary-container);
+  background: linear-gradient(135deg, #b8eeff 0%, #e6f9ff 100%);
   color: var(--md-sys-color-on-primary);
 }
 
@@ -204,6 +204,7 @@ select:focus-visible,
 }
 
 .m3-icon-btn {
+  position: relative;
   width: 3rem;
   height: 3rem;
   padding: 0;
@@ -222,6 +223,35 @@ select:focus-visible,
 .m3-icon-btn i {
   display: block;
   line-height: 1;
+}
+
+.badge-dot {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 50%;
+  background: #5debe0;
+  border: 0.12rem solid #0f171e;
+  pointer-events: none;
+}
+
+.badge-pill {
+  position: absolute;
+  top: 0.18rem;
+  right: 0.18rem;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: #5debe0;
+  color: #032224;
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1.05rem;
+  text-align: center;
+  pointer-events: none;
 }
 
 .m3-icon-btn:hover,
@@ -472,7 +502,10 @@ select:focus-visible,
 
 .modal-layer {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background: rgba(0, 5, 13, 0.9);
   display: flex;
   align-items: center;
@@ -481,7 +514,8 @@ select:focus-visible,
 }
 
 .m3-dialog {
-  width: min(26rem, 90vw);
+  width: 26rem;
+  max-width: 90vw;
   background: var(--md-sys-color-surface-container-high);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--md-shape-xl);
@@ -553,4 +587,33 @@ select:focus-visible,
   transform: scale(1.02);
   background: var(--md-sys-color-surface-container-highest);
   border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Flexbox gap fallback for older Samsung TVs (Tizen 5.5–6.0 / Chromium 69–76) */
+@supports not (gap: 1rem) {
+  .launcher-top-right > * + *,
+  .hero-actions > * + *,
+  .hero-meta > * + *,
+  .settings-header-left > * + *,
+  .priority-btns > * + *,
+  .ext-tags > * + *,
+  .chip-bar > * + *,
+  .search-bar > * + *,
+  .player-top-left > * + *,
+  .player-top-right > * + *,
+  .m3-btn-group > * + * {
+    margin-left: 0.65rem;
+  }
+  .launcher-brand > * + * { margin-left: 0.9rem; }
+  .row-track > * + * { margin-left: 1.1rem; }
+  .cast-row > * + * { margin-left: 1rem; }
+  .launcher > * + * { margin-top: 1.8rem; }
+  .settings-inner > * + *,
+  .settings-col > * + *,
+  .rows-stack > * + * { margin-top: 1.15rem; }
+  .settings-group > * + *,
+  .priority-list > * + *,
+  .m3-dialog-list > * + * { margin-top: 0.35rem; }
+  .hub-rail > * + * { margin-top: 0.35rem; }
+  .m3-btn > i { margin-right: 0.45rem; }
 }
