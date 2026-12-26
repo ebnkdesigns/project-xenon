@@ -181,7 +181,7 @@ Xenon.hub = Xenon.hub || {};
       // Cross-origin iframes block synthesized cursor clicks and lag heavily on TV GPUs.
       if (window.xenonBridge && typeof window.xenonBridge.postMessage === "function") {
         const players = orderedProviders
-          .map((p) => ({ name: p.name, url: p.buildUrl(activeMedia) }))
+          .map((p) => ({ name: String(p.name || "Player"), url: String(p.buildUrl(activeMedia) || "") }))
           .filter((p) => Boolean(p.url));
         if (!players.length) {
           this.close();
@@ -203,10 +203,10 @@ Xenon.hub = Xenon.hub || {};
         if (media.nextEpisodeMeta) {
           const nm = { ...activeMedia, season: media.nextEpisodeMeta.season, episode: media.nextEpisodeMeta.episode, progress: 0 };
           nextPlayers = orderedProviders
-            .map((p) => ({ name: p.name, url: p.buildUrl(nm) }))
+            .map((p) => ({ name: String(p.name || "Player"), url: String(p.buildUrl(nm) || "") }))
             .filter((p) => Boolean(p.url));
-          nextSeason = media.nextEpisodeMeta.season || 1;
-          nextEpisode = media.nextEpisodeMeta.episode || 1;
+          nextSeason = Number(media.nextEpisodeMeta.season) || 1;
+          nextEpisode = Number(media.nextEpisodeMeta.episode) || 1;
           nextSubtitle = media.mediaType === "tv"
             ? `S${nextSeason} E${nextEpisode}${media.nextEpisodeMeta.name ? ` · ${media.nextEpisodeMeta.name}` : ""}`
             : `Episode ${nextEpisode}`;
@@ -233,25 +233,29 @@ Xenon.hub = Xenon.hub || {};
         Xenon.storage.saveHubProgress(progressBase);
         try { sessionStorage.setItem("xenon_active_media", JSON.stringify(progressBase)); } catch (_) {}
 
-        this.close();
+        // Build payload BEFORE calling this.close() (which resets activeMedia = null).
+        const payload = {
+          action: "openPlayer",
+          url: chosen.url,
+          title: String(activeMedia.title || "Xenon+"),
+          subtitle: String(subtitle || ""),
+          players,
+          playerIdx: safeIdx,
+          autoFallback: Boolean(settings.autoFallback && !preferredProviderId),
+          timeoutSec: Number(settings.playerTimeoutSec) || 8,
+          hintSec: Number.isFinite(Number(settings.portalHintSec)) ? Number(settings.portalHintSec) : 10,
+          nextPlayers,
+          nextSubtitle: String(nextSubtitle || ""),
+          nextSeason,
+          nextEpisode
+        };
+
         try {
-          window.xenonBridge.postMessage(JSON.stringify({
-            action: "openPlayer",
-            url: chosen.url,
-            title: activeMedia.title || "Xenon+",
-            subtitle,
-            players,
-            playerIdx: safeIdx,
-            autoFallback: Boolean(settings.autoFallback && !preferredProviderId),
-            timeoutSec: Number(settings.playerTimeoutSec) || 8,
-            hintSec: Number.isFinite(Number(settings.portalHintSec)) ? Number(settings.portalHintSec) : 10,
-            nextPlayers,
-            nextSubtitle,
-            nextSeason,
-            nextEpisode
-          }));
-        } catch (_) {
-          Xenon.toast.show("Could not launch player", "error", 2600);
+          window.xenonBridge.postMessage(JSON.stringify(payload));
+          this.close();
+        } catch (err) {
+          console.error("[Xenon] openPlayer bridge error:", err);
+          Xenon.toast.show("Could not launch player: " + ((err && err.message) || err), "error", 3600);
         }
         return;
       }

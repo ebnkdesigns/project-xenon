@@ -79,6 +79,8 @@ html, body {
   font-variation-settings: "ROND" 24;
   -webkit-font-smoothing: antialiased;
   user-select: none;
+  outline: none !important;
+  border: none !important;
 }
 
 body {
@@ -164,7 +166,6 @@ select:focus-visible,
 .m3-btn.is-focused {
   transform: scale(1.04);
   background: var(--md-sys-color-surface-container-highest);
-  font-variation-settings: "ROND" 100, "GRAD" 40;
 }
 
 .m3-btn-filled {
@@ -350,7 +351,6 @@ select:focus-visible,
   border-color: transparent;
   color: var(--md-sys-color-on-secondary-container);
   border-radius: var(--md-shape-full);
-  font-variation-settings: "ROND" 100, "GRAD" 25;
 }
 
 .m3-chip:hover,

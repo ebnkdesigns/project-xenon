@@ -140,6 +140,20 @@ namespace ProjectXenon
 
             window.Add(_webView);
 
+            // Suppress Tizen NUI's default cyan/blue focus rectangle around the fullscreen WebView
+            try
+            {
+                FocusManager.Instance.FocusIndicator = new View
+                {
+                    Size2D = new Size2D(0, 0),
+                    Opacity = 0.0f
+                };
+            }
+            catch (Exception ex)
+            {
+                Tizen.Log.Warn(LogTag, $"FocusIndicator disable failed: {ex.Message}");
+            }
+
             var cursorPath = System.IO.Path.Combine(resDir, "web", "assets", "cursor.svg");
             _cursorView = new ImageView
             {
@@ -580,7 +594,7 @@ namespace ProjectXenon
 
                     var wrap = document.createElement('div');
                     wrap.id = 'xenon-player-overlay';
-                    wrap.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(3,12,24,0.82);display:flex;align-items:center;justify-content:center;z-index:2147483646;font-family:'Google Sans Flex',system-ui,-apple-system,sans-serif;color:#f4ffff;padding:3vh;';
+                    wrap.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(3,12,24,0.82);display:flex;align-items:center;justify-content:center;z-index:2147483646;font-family:""Google Sans Flex"",system-ui,-apple-system,sans-serif;color:#f4ffff;padding:3vh;';
 
                     var card = document.createElement('div');
                     card.style.cssText = 'width:46rem;max-width:90vw;background:linear-gradient(155deg,#082030 0%,#0b2f3f 100%);border:1px solid rgba(255,255,255,0.18);border-radius:1.4rem;padding:1.6rem 1.8rem;display:flex;flex-direction:column;gap:1.1rem;';
@@ -852,27 +866,34 @@ namespace ProjectXenon
                 : "[['#ef4444','Refresh'],['#22c55e','Toggle cursor'],['#3b82f6','Launcher']]";
             _webView.EvaluateJavaScript($@"
                 (function() {{
-                    if (!document.body) return;
-                    var old = document.getElementById('xenon-native-hint');
-                    if (old) old.remove();
-                    var bar = document.createElement('div');
-                    bar.id = 'xenon-native-hint';
-                    bar.style.cssText = 'position:fixed;bottom:3.5vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;display:flex;align-items:center;gap:1.1em;padding:0.65em 1.35em;border-radius:999px;background:rgba(15,23,30,0.92);border:1px solid rgba(255,255,255,0.16);color:#f2f5f7;font-family:'Google Sans Flex',system-ui,sans-serif;font-size:2vh;font-weight:600;z-index:2147483647;pointer-events:none;transition:opacity 250ms ease;';
-                    var items = {itemsJs};
-                    items.forEach(function(it) {{
-                        var s = document.createElement('span');
-                        s.style.cssText = 'display:inline-flex;align-items:center;gap:0.45em;white-space:nowrap;';
-                        var d = document.createElement('span');
-                        d.style.cssText = 'width:0.72em;height:0.72em;border-radius:50%;background:' + it[0] + ';display:inline-block;';
-                        s.appendChild(d);
-                        s.appendChild(document.createTextNode(it[1]));
-                        bar.appendChild(s);
-                    }});
-                    document.body.appendChild(bar);
-                    setTimeout(function() {{
-                        bar.style.opacity = '0';
-                        setTimeout(function() {{ bar.remove(); }}, 320);
-                    }}, {ms});
+                    var tries = 0;
+                    function mountHint() {{
+                        if (!document.body) {{
+                            if (++tries < 12) setTimeout(mountHint, 200);
+                            return;
+                        }}
+                        var old = document.getElementById('xenon-native-hint');
+                        if (old) old.remove();
+                        var bar = document.createElement('div');
+                        bar.id = 'xenon-native-hint';
+                        bar.style.cssText = 'position:fixed;bottom:3.5vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;display:flex;align-items:center;gap:1.1em;padding:0.65em 1.35em;border-radius:999px;background:rgba(15,23,30,0.94);border:1px solid rgba(255,255,255,0.18);color:#f2f5f7;font-family:""Google Sans Flex"",system-ui,sans-serif;font-size:2vh;font-weight:600;z-index:2147483647;pointer-events:none;transition:opacity 250ms ease;';
+                        var items = {itemsJs};
+                        items.forEach(function(it) {{
+                            var s = document.createElement('span');
+                            s.style.cssText = 'display:inline-flex;align-items:center;gap:0.45em;white-space:nowrap;';
+                            var d = document.createElement('span');
+                            d.style.cssText = 'width:0.72em;height:0.72em;border-radius:50%;background:' + it[0] + ';display:inline-block;';
+                            s.appendChild(d);
+                            s.appendChild(document.createTextNode(it[1]));
+                            bar.appendChild(s);
+                        }});
+                        document.body.appendChild(bar);
+                        setTimeout(function() {{
+                            bar.style.opacity = '0';
+                            setTimeout(function() {{ bar.remove(); }}, 320);
+                        }}, {ms});
+                    }}
+                    mountHint();
                 }})();
             ");
         }
@@ -889,7 +910,7 @@ namespace ProjectXenon
                     var t = document.createElement('div');
                     t.id = 'xenon-native-toast';
                     t.textContent = '{safe}';
-                    t.style.cssText = 'position:fixed;bottom:3.5vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;padding:0.62em 1.3em;border-radius:999px;background:#e6eef5;color:#0f171e;font-family:'Google Sans Flex',system-ui,sans-serif;font-size:1.95vh;font-weight:700;z-index:2147483647;pointer-events:none;';
+                    t.style.cssText = 'position:fixed;bottom:3.5vh;left:50%;transform:translateX(-50%) scale({invScale});transform-origin:center bottom;padding:0.62em 1.3em;border-radius:999px;background:#e6eef5;color:#0f171e;font-family:""Google Sans Flex"",system-ui,sans-serif;font-size:1.95vh;font-weight:700;z-index:2147483647;pointer-events:none;';
                     document.body.appendChild(t);
                     setTimeout(function() {{ t.remove(); }}, 1600);
                 }})();

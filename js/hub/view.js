@@ -7,6 +7,63 @@ Xenon.views = Xenon.views || {};
   let railEl = null;
   let activeTab = "home";
   let navStack = [];
+  let hintEl = null;
+  let hintTimer = null;
+
+  // Decoded-image bitmap cache (LRU capped so TV RAM stays healthy)
+  const MAX_IMG_CACHE = 160;
+  const imgCache = new Map();
+
+  function rememberImg(url) {
+    if (!url) return;
+    if (imgCache.has(url)) return;
+    if (imgCache.size >= MAX_IMG_CACHE) {
+      const firstKey = imgCache.keys().next().value;
+      imgCache.delete(firstKey);
+    }
+    const pre = new Image();
+    pre.decoding = "async";
+    pre.src = url;
+    imgCache.set(url, pre);
+  }
+
+  function clearHubColorHint() {
+    clearTimeout(hintTimer);
+    hintTimer = null;
+    if (hintEl) {
+      hintEl.remove();
+      hintEl = null;
+    }
+  }
+
+  function showHubColorHint() {
+    const { el } = Xenon.dom;
+    clearHubColorHint();
+    try {
+      if (sessionStorage.getItem("xenon_hub_hint_shown") === "1") return;
+      sessionStorage.setItem("xenon_hub_hint_shown", "1");
+    } catch (_) {}
+
+    const sec = Xenon.storage.getSettings().portalHintSec;
+    if (!sec || sec <= 0) return;
+
+    hintEl = el("div", { class: "portal-hint", "aria-live": "polite" }, [
+      el("span", { class: "portal-hint-item" }, [el("span", { class: "color-dot green" }), "Toggle cursor"]),
+      el("span", { class: "portal-hint-item" }, [el("span", { class: "color-dot yellow" }), "Remove (Continue watching)"]),
+      el("span", { class: "portal-hint-item" }, [el("span", { class: "color-dot blue" }), "Launcher"])
+    ]);
+
+    document.body.appendChild(hintEl);
+    hintTimer = setTimeout(() => {
+      if (!hintEl) return;
+      const node = hintEl;
+      node.classList.add("leaving");
+      setTimeout(() => {
+        node.remove();
+        if (hintEl === node) hintEl = null;
+      }, 320);
+    }, sec * 1000);
+  }
 
   function setRailActive(tab) {
     activeTab = tab;
@@ -16,22 +73,60 @@ Xenon.views = Xenon.views || {};
     });
   }
 
-  function makeSafeImg(src, alt, cls = "", onFail = null) {
+  function makeSafeImg(src, alt, cls = "", onFail = null, eager = false) {
     const img = document.createElement("img");
     if (cls) img.className = cls;
     img.alt = alt || "";
-    img.loading = "lazy";
     img.decoding = "async";
-    img.addEventListener("load", () => img.classList.add("loaded"));
+    if (!eager) img.loading = "lazy";
+    if (imgCache.has(src)) img.classList.add("loaded");
+    img.addEventListener("load", () => {
+      img.classList.add("loaded");
+      rememberImg(src);
+    });
     img.addEventListener("error", () => {
       img.remove();
       if (typeof onFail === "function") onFail();
     });
     img.src = src;
+    if (img.complete && img.naturalWidth > 0) {
+      img.classList.add("loaded");
+      rememberImg(src);
+    }
     return img;
   }
 
-  function openTrailerModal(youtubeKey) {
+  function openTrailerModal(youtubeKey, title = "Trailer") {
+    // YouTube rejects iframe embeds on file:// origins with Error 153.
+    // Inside the native Tizen .tpk, open the watch URL directly in the top-level WebView.
+    if (window.xenonBridge && typeof window.xenonBridge.postMessage === "function") {
+      if (Xenon.views && Xenon.views.hub && typeof Xenon.views.hub.saveReturnState === "function") {
+        Xenon.views.hub.saveReturnState();
+      }
+      const settings = Xenon.storage.getSettings();
+      const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(youtubeKey)}`;
+      try {
+        window.xenonBridge.postMessage(JSON.stringify({
+          action: "openPlayer",
+          url: watchUrl,
+          title: String(title || "Trailer"),
+          subtitle: "Trailer",
+          players: [{ name: "YouTube", url: watchUrl }],
+          playerIdx: 0,
+          autoFallback: false,
+          timeoutSec: Number(settings.playerTimeoutSec) || 8,
+          hintSec: Number.isFinite(Number(settings.portalHintSec)) ? Number(settings.portalHintSec) : 10,
+          nextPlayers: [],
+          nextSubtitle: "",
+          nextSeason: 0,
+          nextEpisode: 0
+        }));
+      } catch (err) {
+        Xenon.toast.show("Could not open trailer: " + ((err && err.message) || err), "error", 3200);
+      }
+      return;
+    }
+
     const { el, clear } = Xenon.dom;
     const modal = document.getElementById("modal-layer");
     clear(modal);
@@ -91,7 +186,7 @@ Xenon.views = Xenon.views || {};
       ]));
     };
 
-    if (item.poster) frame.appendChild(makeSafeImg(item.poster, item.title, "", showFallback));
+    if (item.poster) frame.appendChild(makeSafeImg(item.poster, item.title, "", showFallback, Boolean(opts.eager)));
     else showFallback();
 
     if (watched) {
@@ -123,13 +218,20 @@ Xenon.views = Xenon.views || {};
     const leftCue = el("div", { class: "row-edge-cue left", "aria-hidden": "true" }, [el("i", { class: "fa-solid fa-chevron-left" })]);
     const rightCue = el("div", { class: "row-edge-cue right", "aria-hidden": "true" }, [el("i", { class: "fa-solid fa-chevron-right" })]);
 
+    let cueRaf = null;
     function updateCues() {
+      cueRaf = null;
       const canScroll = track.scrollWidth > track.clientWidth + 4;
       leftCue.classList.toggle("visible", canScroll && track.scrollLeft > 8);
       rightCue.classList.toggle("visible", canScroll && track.scrollLeft + track.clientWidth < track.scrollWidth - 8);
     }
 
-    track.addEventListener("scroll", updateCues, { passive: true });
+    function scheduleCues() {
+      if (cueRaf) return;
+      cueRaf = requestAnimationFrame(updateCues);
+    }
+
+    track.addEventListener("scroll", scheduleCues, { passive: true });
     track.addEventListener("wheel", (e) => {
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && track.scrollWidth > track.clientWidth) {
         const atStart = track.scrollLeft <= 0 && e.deltaY < 0;
@@ -142,7 +244,7 @@ Xenon.views = Xenon.views || {};
     }, { passive: false });
 
     const wrap = el("div", { class: "row-track-wrap" }, [leftCue, track, rightCue]);
-    setTimeout(updateCues, 60);
+    requestAnimationFrame(updateCues);
 
     return el("section", { class: "row-section" }, [
       el("div", { class: "row-header" }, [
@@ -190,9 +292,17 @@ Xenon.views = Xenon.views || {};
     img.className = cls;
     img.alt = "";
     img.decoding = "async";
-    img.addEventListener("load", () => img.classList.add("loaded"));
+    if (imgCache.has(src)) img.classList.add("loaded");
+    img.addEventListener("load", () => {
+      img.classList.add("loaded");
+      rememberImg(src);
+    });
     img.addEventListener("error", () => img.remove());
     img.src = src;
+    if (img.complete && img.naturalWidth > 0) {
+      img.classList.add("loaded");
+      rememberImg(src);
+    }
     return img;
   }
 
@@ -356,7 +466,7 @@ Xenon.views = Xenon.views || {};
     if (t.poster) {
       posterBox.appendChild(makeSafeImg(t.poster, t.title, "", () => {
         posterBox.appendChild(el("div", { class: "poster-placeholder" }, [el("i", { class: "fa-solid fa-film" })]));
-      }));
+      }, true));
     } else {
       posterBox.appendChild(el("div", { class: "poster-placeholder" }, [el("i", { class: "fa-solid fa-film" })]));
     }
@@ -382,7 +492,7 @@ Xenon.views = Xenon.views || {};
             detail.trailerKey ? el("button", {
               class: "m3-btn m3-btn-tonal",
               "data-focusable": true,
-              onClick: () => openTrailerModal(detail.trailerKey)
+              onClick: () => openTrailerModal(detail.trailerKey, t.title)
             }, [el("i", { class: "fa-brands fa-youtube" }), "Trailer"]) : null,
             makeWatchlistBtn(t),
             makeWatchedBtn(t, (w) => { if (w && removeCwBtn && removeCwBtn.isConnected) removeCwBtn.remove(); }),
@@ -466,9 +576,9 @@ Xenon.views = Xenon.views || {};
     if (detail.cast.length > 0) {
       rootMain.appendChild(el("section", { class: "detail-section" }, [
         el("h2", { text: "Cast" }),
-        el("div", { class: "cast-row" }, detail.cast.map((c) => {
+        el("div", { class: "cast-row" }, detail.cast.map((c, idx) => {
           const frame = el("div", { class: "cast-frame" }, [el("i", { class: "fa-solid fa-user" })]);
-          if (c.profile_path) frame.appendChild(makeSafeImg(Xenon.hub.tmdb.imgProfile(c.profile_path), c.name));
+          if (c.profile_path) frame.appendChild(makeSafeImg(Xenon.hub.tmdb.imgProfile(c.profile_path), c.name, "", null, idx < 8));
           return el("div", { class: "cast-card" }, [
             frame,
             el("strong", { text: c.name }),
@@ -544,17 +654,20 @@ Xenon.views = Xenon.views || {};
     ]));
 
     const stack = el("div", { class: "rows-stack" });
+    let eagerRowsLeft = 2;
     const cw = Xenon.storage.getHubProgress();
     if (cw.length) {
       stack.appendChild(renderRow("Continue watching", cw, (i) => showDetail(i), {
         isContinueWatching: true,
-        hint: "Yellow to remove"
+        hint: "Yellow to remove",
+        eager: eagerRowsLeft-- > 0
       }));
     }
     const wl = Xenon.storage.getHubWatchlist();
-    if (wl.length) stack.appendChild(renderRow("Watchlist", wl, (i) => showDetail(i)));
-    rows.forEach((r) => stack.appendChild(renderRow(r.label, r.items, (i) => showDetail(i))));
+    if (wl.length) stack.appendChild(renderRow("Watchlist", wl, (i) => showDetail(i), { eager: eagerRowsLeft-- > 0 }));
+    rows.forEach((r) => stack.appendChild(renderRow(r.label, r.items, (i) => showDetail(i), { eager: eagerRowsLeft-- > 0 })));
     rootMain.appendChild(stack);
+    showHubColorHint();
     Xenon.focus.set(playHeroBtn, false);
   }
 
@@ -863,6 +976,7 @@ Xenon.views = Xenon.views || {};
     },
 
     unmount() {
+      clearHubColorHint();
       if (Xenon.cursor && Xenon.cursor.isEnabled()) Xenon.cursor.disable();
       closeModalIfOpen();
       Xenon.hub.playerManager.close();

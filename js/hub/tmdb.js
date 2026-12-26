@@ -42,8 +42,66 @@ Xenon.hub = Xenon.hub || {};
     return key.length > 60 && key.includes(".");
   }
 
-  const CACHE_TTL_MS = 5 * 60 * 1000;
+  const MEM_TTL_MS = 15 * 60 * 1000;
+  const DISK_TTL_MS = 30 * 60 * 1000;
+  const DISK_PREFIX = "xenon_tmdb_c1:";
+  const MAX_DISK_ENTRIES = 48;
   const cache = new Map();
+
+  function readDiskCache(key) {
+    try {
+      const raw = localStorage.getItem(DISK_PREFIX + key);
+      if (!raw) return null;
+      const entry = JSON.parse(raw);
+      if (!entry || typeof entry.at !== "number") return null;
+      if (Date.now() - entry.at > DISK_TTL_MS) {
+        localStorage.removeItem(DISK_PREFIX + key);
+        return null;
+      }
+      return entry.data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function pruneDiskCache() {
+    try {
+      const entries = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || k.indexOf(DISK_PREFIX) !== 0) continue;
+        let at = 0;
+        try {
+          const parsed = JSON.parse(localStorage.getItem(k) || "{}");
+          at = typeof parsed.at === "number" ? parsed.at : 0;
+        } catch (_) {}
+        entries.push({ k, at });
+      }
+      if (entries.length <= MAX_DISK_ENTRIES) return;
+      entries.sort((a, b) => a.at - b.at);
+      const drop = entries.length - MAX_DISK_ENTRIES;
+      for (let j = 0; j < drop; j++) localStorage.removeItem(entries[j].k);
+    } catch (_) {}
+  }
+
+  function writeDiskCache(key, data) {
+    try {
+      const payload = JSON.stringify({ at: Date.now(), data });
+      if (payload.length > 180000) return;
+      localStorage.setItem(DISK_PREFIX + key, payload);
+      pruneDiskCache();
+    } catch (_) {
+      // Storage full — evict old TMDB cache entries once and retry quietly
+      try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const k = localStorage.key(i);
+          if (k && k.indexOf(DISK_PREFIX) === 0) localStorage.removeItem(k);
+        }
+        const retryPayload = JSON.stringify({ at: Date.now(), data });
+        if (retryPayload.length <= 180000) localStorage.setItem(DISK_PREFIX + key, retryPayload);
+      } catch (__) {}
+    }
+  }
 
   async function rawGet(path, params = {}) {
     const key = getKey();
@@ -51,7 +109,14 @@ Xenon.hub = Xenon.hub || {};
     const qs = new URLSearchParams({ language: "en-US", ...params });
     const cacheKey = `${path}?${qs.toString()}`;
     const hit = cache.get(cacheKey);
-    if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.data;
+    if (hit && Date.now() - hit.at < MEM_TTL_MS) return hit.data;
+
+    const diskHit = readDiskCache(cacheKey);
+    if (diskHit) {
+      if (cache.size > 120) cache.clear();
+      cache.set(cacheKey, { at: Date.now(), data: diskHit });
+      return diskHit;
+    }
 
     const headers = { Accept: "application/json" };
     if (isBearerToken(key)) headers.Authorization = `Bearer ${key}`;
@@ -62,6 +127,7 @@ Xenon.hub = Xenon.hub || {};
       const data = await res.json();
       if (cache.size > 120) cache.clear();
       cache.set(cacheKey, { at: Date.now(), data });
+      writeDiskCache(cacheKey, data);
       return data;
     } catch (_) {
       return null;

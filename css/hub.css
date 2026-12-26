@@ -80,7 +80,6 @@
 
 .rail-btn.active {
   color: #f4ffff;
-  font-variation-settings: "ROND" 100, "GRAD" 45;
 }
 
 .rail-btn.active .ico-wrap {
@@ -375,6 +374,7 @@
   overflow: hidden;
   background: linear-gradient(155deg, #102d3d 0%, #091d2b 100%);
   border: 0.14rem solid rgba(255, 255, 255, 0.08);
+  contain: layout style paint;
 }
 
 .poster-frame img {
@@ -388,7 +388,6 @@
   object-fit: cover;
   display: block;
   opacity: 0;
-  transition: opacity 180ms ease;
 }
 
 .poster-frame img.loaded {
@@ -615,6 +614,7 @@
   overflow: hidden;
   background: var(--md-sys-color-surface-container-high);
   border: 1px solid rgba(255, 255, 255, 0.14);
+  contain: layout style paint;
 }
 
 .detail-poster img {
@@ -687,6 +687,7 @@
   overflow: hidden;
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface-variant);
+  contain: layout style paint;
 }
 
 .episode-thumb > i {
@@ -764,6 +765,7 @@
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface-variant);
   font-size: 1.5rem;
+  contain: layout style paint;
 }
 
 .cast-frame > i {
