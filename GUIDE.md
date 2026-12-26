@@ -184,7 +184,7 @@ A `bundle.json` lists your addons and plugins with relative or absolute JSON URL
 
 If you prefer using an existing community bundle or want to request a new addon/plugin without writing JSON yourself:
 
-- **Repository:** [ebnkdesigns/xenon-extensions](https://github.com/ebnkdesigns/xenon-extensions)
+- **Repository:** [QuarkLabsHQ/xenon-extensions](https://github.com/QuarkLabsHQ/xenon-extensions)
 - **Auto-bundle script:** `python3 scripts/build-bundle.py` (validates every JSON, enforces tag rules, and regenerates `bundle.json` automatically)
-- **Request an Addon:** [Open an addon request](https://github.com/ebnkdesigns/xenon-extensions/issues/new?template=addon-request.yml)
-- **Request a Plugin:** [Open a plugin request](https://github.com/ebnkdesigns/xenon-extensions/issues/new?template=plugin-request.yml)
+- **Request an Addon:** [Open an addon request](https://github.com/QuarkLabsHQ/xenon-extensions/issues/new?template=addon-request.yml)
+- **Request a Plugin:** [Open a plugin request](https://github.com/QuarkLabsHQ/xenon-extensions/issues/new?template=plugin-request.yml)

@@ -6,7 +6,7 @@
 
 **Clean, easy-to-use streaming UI for movies, TV shows, and anime on Samsung TVs.**
 
-[![Build Tizen TPK](https://github.com/ebnkdesigns/project-xenon/actions/workflows/build-tpk.yml/badge.svg)](https://github.com/ebnkdesigns/project-xenon/actions/workflows/build-tpk.yml)
+[![Build Tizen TPK](https://github.com/QuarkLabsHQ/project-xenon/actions/workflows/build-tpk.yml/badge.svg)](https://github.com/QuarkLabsHQ/project-xenon/actions/workflows/build-tpk.yml)
 ![Platform](https://img.shields.io/badge/platform-Samsung%20Tizen%20TV-00a8e1)
 ![Package](https://img.shields.io/badge/package-.tpk%20%28.NET%208%29-0c545b)
 ![License](https://img.shields.io/badge/license-MIT-1b5e3c)
@@ -59,10 +59,10 @@ Open **Addons & Plugins** (puzzle icon on the launcher, **Xenon+** rail, or **Se
 
 ### Where to Find Bundles & Create Your Own
 
-You can use any compatible `bundle.json` you host or find online — including the community bundle at **[ebnkdesigns/xenon-extensions](https://github.com/ebnkdesigns/xenon-extensions)**:
+You can use any compatible `bundle.json` you host or find online — including the community bundle at **[QuarkLabsHQ/xenon-extensions](https://github.com/QuarkLabsHQ/xenon-extensions)**:
 
 ```text
-https://raw.githubusercontent.com/ebnkdesigns/xenon-extensions/main/bundle.json
+https://raw.githubusercontent.com/QuarkLabsHQ/xenon-extensions/main/bundle.json
 ```
 
 To learn how to create your own **addons**, **plugins**, and **bundles**, read **[GUIDE.md](GUIDE.md)**.
