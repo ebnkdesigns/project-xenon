@@ -67,7 +67,6 @@ jobs:
           cp index.html shared/res/web/
           cp -r css js assets shared/res/web/
           cp assets/icon.png shared/res/xenon.png
-          cp assets/icon-wide.png shared/res/xenon-wide.png
           rm -f shared/res/web/assets/icon-wide.png
 
       - name: Restore & build unsigned .tpk (Tizen 10+, Tizen 8-9, and Tizen 5.5-7)
